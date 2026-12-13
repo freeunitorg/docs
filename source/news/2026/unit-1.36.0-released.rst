@@ -45,7 +45,12 @@ Two advisories were published with this release (CVEs pending):
 - `GHSA-g6v8-r577-76jm <https://github.com/freeunitorg/freeunit/security/advisories/GHSA-g6v8-r577-76jm>`_
   — WebSocket out-of-bounds read and cross-frame data disclosure (CVSS 7.5).
 
-Both are fixed in 1.36.0 and backported to the 1.34.x LTS line.
+Both are fixed in 1.36.0. Earlier versions do not get the fix, so upgrade to
+1.36.0 or later.
+
+*Corrected on 2026-12-13: this post said that the fixes were backported to a
+1.34.x LTS line. FreeUnit has no LTS line. Only the latest minor release line
+gets security fixes.*
 
 **Graceful shutdown**
 
