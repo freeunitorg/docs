@@ -2079,6 +2079,27 @@ Tag format: :samp:`{VERSION}-{VARIANT}` (pinned) or :samp:`latest-{VARIANT}` (ro
    A new variant gets no old-style name.
    Use the hyphenated names.
 
+.. nxt_details:: PHP thread safety: NTS and ZTS images
+   :hash: inst-docker-php-zts
+
+   All ``php-*`` images use the non-thread-safe PHP build (NTS),
+   which fits FreeUnit's process-per-worker model.
+   ``php-8.6-zts`` is the thread-safe build (ZTS);
+   pick it only if an extension needs ZTS.
+   It is 3 to 10% slower, depending on the PHP version.
+
+   Extensions must match the build:
+   an NTS extension won't load in ``php-8.6-zts``, and vice versa.
+   An image built ``FROM`` the official ``php:8.6`` image is ZTS.
+
+   To check an image:
+
+   .. code-block:: console
+
+      $ docker run --rm --entrypoint php ghcr.io/freeunitorg/freeunit:latest-php-8.6 -i | grep 'Thread Safety'
+
+            Thread Safety => disabled
+
 To pull and run an image:
 
 .. subs-code-block:: console
