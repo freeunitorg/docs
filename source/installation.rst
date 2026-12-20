@@ -2176,8 +2176,10 @@ in the container's **/docker-entrypoint.d/** directory:
        **cert.pem** to **/certificates/cert**.
 
    * - **.json**
-     - :ref:`Configuration snippets <configuration-mgmt>`, uploaded
+     - :ref:`Configuration <configuration-mgmt>`, uploaded
        to the **/config** section of Unit's configuration.
+       Each file replaces the whole **/config**,
+       so use one **.json** file.
 
    * - **.sh**
      - :nxt_hint:`Shell scripts
@@ -2187,6 +2189,38 @@ in the container's **/docker-entrypoint.d/** directory:
 
 The script warns about any other file types
 in **/docker-entrypoint.d/**.
+
+With several **.json** files,
+only the last one in name order stays,
+and the script prints a warning that names it
+(since 1.37.4;
+before, the order of the directory decided).
+To change parts of the configuration,
+for example from environment variables of the container,
+use a **.sh** script.
+The scripts run in name order
+while a temporary Unit daemon
+listens on **/var/run/control.unit.sock**:
+
+.. code-block:: sh
+
+   #!/bin/sh
+   set -e
+   if [ -n "$STATIC_ROOT" ]; then
+       curl -fsS -X PUT -d "\"$STATIC_ROOT\$uri\"" \
+            --unix-socket /var/run/control.unit.sock \
+            http://localhost/config/routes/0/action/share
+   fi
+
+A **PUT** creates only the last name of its path,
+so the parent object must exist in the **.json** file.
+A script that fails stops the container.
+
+The temporary daemon starts the applications
+as the final one does,
+so their startup code,
+such as an ASGI **lifespan** startup,
+runs twice.
 
 This mechanism enables
 customizing your containers at startup,
