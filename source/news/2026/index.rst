@@ -16,7 +16,7 @@ News archive for the year 2026.
    :email: team@freeunit.org
    :title: FreeUnit 1.37.4 Released
    :url: news/2026/unit-1.37.4-released
-   :date: 2026-12-23
+   :date: 2026-12-25
 
 .. nxt_news_entry::
    :author: FreeUnit Team
