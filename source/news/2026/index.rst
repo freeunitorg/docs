@@ -7,6 +7,19 @@ News archive for the year 2026.
 
 .. nxt_news_entry::
    :author: FreeUnit Team
+   :description: Security fixes in the main process and Wasmtime 48.0.12;
+                 an abstract control socket; each language module is loaded
+                 in its own process, which fixes PHP on Alpine Linux; fixes
+                 for router crashes, idle_timeout, leaks after a failed
+                 configuration, and the Python, Perl, Ruby and WebAssembly
+                 modules.
+   :email: team@freeunit.org
+   :title: FreeUnit 1.37.4 Released
+   :url: news/2026/unit-1.37.4-released
+   :date: 2026-12-23
+
+.. nxt_news_entry::
+   :author: FreeUnit Team
    :description: Security fixes for the request path of the Java module,
                  for WebSocket, timer and proxy buffers in the router, and
                  for route rules with rewrite and pass; variable values in

@@ -1,3 +1,132 @@
+Changes with FreeUnit 1.37.4                                     23 Dec 2026
+
+    *) Security: the main process opened any certificate bundle path that a
+       router process named in a CERT_GET request, such as "../" followed by
+       a file name, and gave the router the descriptor. A name without a NUL
+       made it read past the message. The name is now checked as for storing
+       and deleting a bundle: not empty, without "/", not starting with ".",
+       and with nothing after the NUL. The names of njs script requests are
+       checked the same way.
+
+    *) Security: without a mount namespace, the main process unmounted the
+       "rootfs" mount destinations of an application as root, by path and
+       following symlinks. A rootfs that the application user can write
+       could hold a symlink such as "proc" pointing outside it, and the main
+       process then detached the host mount at that place. The unmount now
+       walks each destination inside the rootfs, as the mount does, and
+       skips one that leaves it, with an alert.
+
+    *) Security: the "wasm-wasi-component" module and the "wasm" module use
+       Wasmtime 48.0.12. It fixes RUSTSEC-2026-0629 to RUSTSEC-2026-0648
+       (fixed in 48.0.11) and RUSTSEC-2026-0691, RUSTSEC-2026-0692 and
+       RUSTSEC-2026-0693: in the worst case a guest could crash the host or
+       corrupt its memory.
+
+    *) Bugfix: unitd did not exit when it could not create the pid file. The
+       reason was not logged, and the main process stayed, with the control
+       socket bound and no other process started. The failure is now logged
+       at alert level, and unitd exits with status 1.
+
+    *) Bugfix: with an abstract UNIX socket as the control socket,
+       "--control unix:@name", unitd failed to start with 'chmod("")
+       failed'. It starts now, on Linux. Such a socket has no file
+       permissions: the peer credential check of the controller is its
+       access control, and "--control-user" and "--control-group" only add
+       to the peers that it accepts. unitctl connects to such a socket too;
+       it looked for a file named "@name" and reported that the socket was
+       not found.
+
+    *) Bugfix: the router process could crash on SIGSEGV when a connection
+       to a TLS listener sent its first bytes after a reconfiguration had
+       removed "tls" from that listener. Such a connection is now closed.
+
+    *) Bugfix: a "share" made one nested call for each share path with no
+       file and for each "fallback", so a long fallback chain or a fallback
+       cycle crashed the router on musl, and very many share paths crashed
+       it on glibc. The shares and the fallbacks are now tried in a loop. A
+       chain of more than 127 actions whose fallbacks pass to the next route
+       now gets status 500 for GET and HEAD requests too.
+
+    *) Bugfix: a configuration that failed to apply left resources behind:
+       the engines and threads of "listen_threads", with their descriptors,
+       so a few such requests used up the descriptors of the router and it
+       stopped accepting connections; the listen sockets not yet created;
+       the njs state; and the descriptors of its applications. An
+       application whose configuration failed at a late step could also make
+       the router read freed memory and exit. A configuration that no
+       listener uses, or that opens an access log, also leaked its njs
+       state.
+
+    *) Bugfix: the router process could crash on SIGSEGV when an application
+       process exited, for example at "limits": {"requests"}, while its
+       application was being removed or changed in the configuration.
+
+    *) Bugfix: the "idle_timeout" of an application could stop a process
+       that had just taken a request, so the router answered 500 for a
+       request that the process ran, or left a request in the queue with no
+       process to start for it. With several contexts in one process the
+       process count could wrap, after which no process started again. A
+       process that the idle timer stops now stays in the application until
+       it exits.
+
+    *) Bugfix: the controller could use freed memory when a control request
+       waited for an earlier one, or for the answer of the router, for
+       longer than 300 seconds after its first read found no data.
+
+    *) Bugfix: on Alpine Linux, where the PHP 8.4, 8.5 and 8.6 libraries
+       share one file name, the second PHP module failed to load with
+       "symbol not found". Each language module is now loaded in its own
+       process at startup; a module that crashes or fails there is skipped
+       with an alert.
+
+    *) Bugfix: a sendfile() write was not bounded by the write limit of a
+       connection, so one connection could hold the router engine for longer
+       than intended.
+
+    *) Bugfix: a port could stop delivering messages after a message with
+       descriptors could not be held back for its marker, and queue messages
+       could run before a held message that they depend on.
+
+    *) Bugfix: a failed memory allocation for a chunk header, or for an
+       upstream connection of a "proxy" action, leaked the request and its
+       connection, or read memory that was not set.
+
+    *) Bugfix: Python ASGI: a task that the application left running could
+       call send() or receive() after the request had finished. A body sent
+       then could go into the response of the next request of the process,
+       and a WebSocket send() crashed the process. Such calls now raise an
+       error. A body delivery that held more than one message now serves
+       every waiting receive(), and a receive() that waits when a WebSocket
+       closes now leaves the connection marked disconnected.
+
+    *) Bugfix: Python WSGI: start_response() leaked its status string when
+       the status code was not a number.
+
+    *) Bugfix: Perl: every delayed or streaming response leaked the
+       responder reference and grew the Perl stack.
+
+    *) Bugfix: Ruby: an application that wrote to "rack.errors" or read
+       "rack.input" of a request from an at_exit block or the
+       "on_worker_shutdown" hook read freed memory at process exit. A debug
+       build could crash when a Ruby thread allocated these streams.
+
+    *) Bugfix: WebAssembly: when the guest ended the response before it had
+       read the whole request body, the module went on reading the body from
+       released buffers. The "wasm-wasi-component" module answered 400 for a
+       request header value with bytes above 127.
+
+    *) Bugfix: libunit: an application with several threads could unmap or
+       lose a shared memory segment of another thread when sending a new
+       segment failed, and kept both descriptors of a socket pair when
+       SO_PASSCRED setup failed.
+
+    *) Bugfix: unitd started with an empty environment leaked a buffer the
+       size of its command line in each process.
+
+    *) Change: the "wasm" module builds with libunit-wasm 0.6.0, and the NTS
+       PHP 8.6 Docker images are based on PHP 8.6.1.
+
+
 Changes with FreeUnit 1.37.3                                     27 Nov 2026
 
     *) Security: the router process could crash when a WebSocket connection

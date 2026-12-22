@@ -1172,6 +1172,21 @@ counterparts, see :ref:`here <source-config-src>`.
 
           # unitd --control :nxt_hint:`unix:/path/to/control.unit.sock <Note the unix: prefix>`
 
+       On Linux, the address can be an abstract UNIX socket
+       *(since 1.37.4)*:
+
+       .. code-block:: console
+
+          # unitd --control unix:@unit-control
+          # curl --abstract-unix-socket unit-control http://localhost/
+
+       An abstract socket has no file and no file permissions.
+       The controller accepts root,
+       the user that :program:`unitd` runs as,
+       and the **--control-user** and **--control-group** peers.
+       Every process in the network namespace can connect to the name,
+       and can bind it while :program:`unitd` does not run.
+
    * - **--control-mode**
      - Sets the permission of the UNIX domain control socket. Default: 0600
 
