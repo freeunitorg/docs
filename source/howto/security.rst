@@ -619,7 +619,8 @@ notorious **777**, instead assigning them on a need-to-know basis.
           **root**.
         - Runs as a daemon, spawning Unit's non-privileged and app processes;
           saves the configuration to the :ref:`state directory
-          <security-socket-state>`; requires numerous system capabilities and privileges for operation.
+          <security-socket-state>`; requires numerous system capabilities and
+          privileges for operation.
 
       * - Controller
         - No
