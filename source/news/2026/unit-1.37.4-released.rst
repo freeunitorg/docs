@@ -13,7 +13,7 @@
 FreeUnit 1.37.4 Released
 ########################
 
-FreeUnit 1.37.4 was released on **25 December 2026**. It is a bug-fix
+FreeUnit 1.37.4 was released on **29 December 2026**. It is a bug-fix
 release with three security fixes.
 
 The security fixes are in the main process and in Wasmtime: the name check of

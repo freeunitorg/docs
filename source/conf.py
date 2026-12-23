@@ -6,7 +6,7 @@ project = 'FreeUnit'
 author = 'FreeUnit Community'
 copyright = '2026'
 version = '1.37.4'
-release_date = 'Dec 25, 2026'
+release_date = 'Dec 29, 2026'
 release = version
 needs_sphinx = '6.2'
 
