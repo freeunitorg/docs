@@ -2221,7 +2221,9 @@ The temporary daemon starts the applications
 as the final one does,
 so their startup code,
 such as an ASGI **lifespan** startup,
-runs twice.
+runs twice,
+unless **spare** is 0:
+then no process starts before the first request.
 
 This mechanism enables
 customizing your containers at startup,
