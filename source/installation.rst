@@ -2191,14 +2191,15 @@ The script warns about any other file types
 in **/docker-entrypoint.d/**.
 
 With several **.json** files,
-only the last one in name order stays,
-and the script prints a warning that names it
-(since 1.37.4;
-before, the order of the directory decided).
+only the last one stays.
+The order is that of the directory, not of the names,
+and can change with the file system;
+since 1.37.4,
+the script prints a warning that names the file that stays.
 To change parts of the configuration,
 for example from environment variables of the container,
 use a **.sh** script.
-The scripts run in name order
+The scripts run in the order of the directory
 while a temporary Unit daemon
 listens on **/var/run/control.unit.sock**:
 
