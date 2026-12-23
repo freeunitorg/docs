@@ -6470,6 +6470,54 @@ because the 406 depends on **Accept-Encoding**.
 This includes a 406 for a response that **types** excludes
 or for an application's 206.
 
+**Compression and secrets**
+
+If a compressed response holds a secret, such as a CSRF token,
+next to text that the client controls,
+an attacker who can make a user's browser send requests
+and can see the response sizes
+can guess the secret, even over HTTPS (the BREACH attack).
+Responses of unknown length, such as most PHP pages,
+are compressed too *(since 1.37.2)*.
+
+- List in **types** only the types that you need.
+  Static CSS, JavaScript, and SVG files without secrets are a low risk.
+- On pages with both secrets and reflected input,
+  mask the secret in the application with a new value for each response,
+  or turn compression off.
+
+To turn compression off for one route,
+set **Content-Encoding** to **null** in its
+:ref:`response_headers <configuration-response-headers>` *(since 1.37.0)*:
+
+.. code-block:: json
+
+   "routes": [
+       {
+           "match": {
+               "uri": "/account*"
+           },
+
+           "action": {
+               "pass": "applications/app",
+               "response_headers": {
+                   "Content-Encoding": null
+               }
+           }
+       },
+       {
+           "action": {
+               "pass": "applications/app"
+           }
+       }
+   ]
+
+This works only for **2XX** and **3XX** responses:
+an error page from this route can still be compressed.
+Don't use it where the application compresses its own responses,
+because it also removes the **Content-Encoding** that the application sets.
+**Cache-Control: no-transform** in a response does not stop compression.
+
 **Memory**
 
 Each open compressed response holds the state of its compressor
