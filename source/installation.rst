@@ -1140,7 +1140,12 @@ Install it to run Node.js apps on Unit:
 
     .. code-block:: console
 
-       # npm install -g --unsafe-perm unit-http
+       # npm install -g --allow-scripts=unit-http unit-http
+
+    .. note::
+
+       npm 12 and later run the install script, which builds the module, only
+       with this option.  npm 6 and older need **--unsafe-perm** instead.
 
     .. warning::
 
@@ -1163,7 +1168,7 @@ If you update Unit later, make sure to update the module as well:
 
 .. code-block:: console
 
-   # npm update -g --unsafe-perm unit-http
+   # npm update -g --allow-scripts=unit-http unit-http
 
 .. note::
 
