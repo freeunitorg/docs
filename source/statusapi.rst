@@ -12,7 +12,13 @@ Status API
 
 Unit collects information about the loaded language models, as well as
 instance- and app-wide metrics, and makes them available via the **GET**-only
-**/status** section of the :ref:`control API <configuration-api>`:
+**/status** section of the :ref:`control API <configuration-api>`.
+The same numbers are available
+:ref:`in the Prometheus format <status-metrics>`,
+and a :ref:`separate read-only socket <status-socket>`
+can serve both without giving access to the configuration.
+
+The **/status** section has the following options:
 
 .. list-table::
     :header-rows: 1
@@ -31,6 +37,14 @@ instance- and app-wide metrics, and makes them available via the **GET**-only
     * - **requests**
       - Object;
         lists per-instance request statistics.
+
+    * - **access_log**
+      - Object;
+        lists access log statistics.
+        Present only if an :ref:`access log <configuration-access-log>`
+        is configured.
+
+        *(since 1.37.1)*
 
     * - **telemetry**
       - Object;
@@ -82,6 +96,11 @@ Example:
            "total": 1307
        },
 
+       "access_log": {
+           "lost": 0,
+           "path": "/var/log/access.log"
+       },
+
        "telemetry": {
            "spans": {
                "exported": 1200,
@@ -94,7 +113,9 @@ Example:
                "processes": {
                    "running": 14,
                    "starting": 0,
-                   "idle": 4
+                   "unaccounted": 0,
+                   "idle": 4,
+                   "detached": 0
                },
 
                "requests": {
@@ -185,6 +206,34 @@ Example:
        "total": 1307
    }
 
+The **access_log** object shows whether the access log is complete:
+
+.. list-table::
+    :header-rows: 1
+
+    * - Option
+      - Description
+
+    * - **lost**
+      - Integer;
+        records that were not written to the log,
+        for example because the disk was full.
+        The number starts from zero again
+        when the **path** of the log changes.
+
+    * - **path**
+      - String;
+        path to the log file.
+
+Example:
+
+.. code-block:: json
+
+   "access_log": {
+       "lost": 0,
+       "path": "/var/log/access.log"
+   }
+
 The **telemetry** object reports the health of the OpenTelemetry span
 exporter.
 It is omitted entirely
@@ -270,7 +319,9 @@ Example:
            "processes": {
                "running": 14,
                "starting": 0,
-               "idle": 4
+               "unaccounted": 0,
+               "idle": 4,
+               "detached": 0
            },
 
            "requests": {
@@ -289,15 +340,37 @@ The **processes** object exposes the following per-app metrics:
 
     * - **running**
       - Integer;
-        current running app processes.
+        current running app processes,
+        including the idle and the detached ones.
 
     * - **starting**
       - Integer;
         current starting app processes.
 
+    * - **unaccounted**
+      - Integer;
+        processes that did not become ready
+        within the **start_timeout** of the app
+        and are still not known to have exited.
+        They aren't included in **running** or **starting**,
+        but they count towards the **max** number of processes.
+        A number above zero for a long time
+        means that the app hangs while it starts.
+
+        *(since 1.37.0)*
+
     * - **idle**
       - Integer;
         current idle app processes.
+
+    * - **detached**
+      - Integer;
+        processes that have sent their response
+        but still work on the request,
+        for example after **fastcgi_finish_request()** in PHP.
+        They are included in **running**, but not in **idle**.
+
+        *(since 1.37.0)*
 
 Example:
 
@@ -306,7 +379,9 @@ Example:
    "processes": {
        "running": 14,
        "starting": 0,
-       "idle": 4
+       "unaccounted": 0,
+       "idle": 4,
+       "detached": 0
    }
 
 .. note::
@@ -314,6 +389,246 @@ Example:
    For details of per-app process management,
    refer to
    :ref:`configuration-proc-mgmt`.
+
+.. _status-metrics:
+
+==================
+Prometheus metrics
+==================
+
+*(since 1.38.0)*
+
+A **GET** request to **/metrics** returns the numbers of **/status**
+in the `Prometheus text format
+<https://prometheus.io/docs/instrumenting/exposition_formats/>`__,
+version 0.0.4:
+
+.. code-block:: console
+
+   # curl --unix-socket :nxt_ph:`/path/to/control.unit.sock <Path to the control socket>` http://localhost/metrics
+
+       # HELP unit_build_info The version of the server.
+       # TYPE unit_build_info gauge
+       unit_build_info{version="1.38.0"} 1
+       ...
+       # HELP unit_requests_total Client requests.
+       # TYPE unit_requests_total counter
+       unit_requests_total 1307
+       # HELP unit_application_requests_active Requests of the application in progress.
+       # TYPE unit_application_requests_active gauge
+       unit_application_requests_active{application="wp"} 10
+       ...
+
+A *counter* only grows
+and starts from zero again when Unit restarts;
+functions such as **rate()** in Prometheus account for that.
+A *gauge* goes up and down.
+
+These metrics describe the whole instance:
+
+.. list-table::
+    :header-rows: 1
+
+    * - Metric
+      - Type
+      - Description
+
+    * - **unit_build_info**
+      - Gauge
+      - Always 1;
+        the **version** label holds the version of Unit.
+
+    * - **unit_module_info**
+      - Gauge
+      - Always 1;
+        one line for each loaded language module,
+        with the labels **module** and **version**.
+        Absent if no modules are loaded.
+
+    * - **unit_connections_accepted_total**
+      - Counter
+      - Accepted client connections;
+        **/status/connections/accepted**.
+
+    * - **unit_connections_closed_total**
+      - Counter
+      - Closed client connections;
+        **/status/connections/closed**.
+
+    * - **unit_connections_active**
+      - Gauge
+      - Client connections that are not idle;
+        **/status/connections/active**.
+
+    * - **unit_connections_idle**
+      - Gauge
+      - Idle client connections;
+        **/status/connections/idle**.
+
+    * - **unit_requests_total**
+      - Counter
+      - Client requests;
+        **/status/requests/total**.
+
+    * - **unit_access_log_lost_records_total**
+      - Counter
+      - Access log records that were not written;
+        **/status/access_log/lost**.
+        Absent if there is no access log;
+        starts from zero again when the path of the log changes.
+
+    * - **unit_telemetry_spans_exported_total**
+      - Counter
+      - OpenTelemetry spans that the collector accepted;
+        **/status/telemetry/spans/exported**.
+        Absent if telemetry is off;
+        starts from zero again when the telemetry settings change.
+
+    * - **unit_telemetry_spans_failed_total**
+      - Counter
+      - OpenTelemetry spans that failed to export;
+        **/status/telemetry/spans/failed**.
+        Absent and reset in the same cases.
+
+These metrics describe each app.
+The **application** label holds the name of the app,
+and the numbers are those of **/status/applications/<name>**:
+
+.. list-table::
+    :header-rows: 1
+
+    * - Metric
+      - Type
+      - Description
+
+    * - **unit_application_requests_active**
+      - Gauge
+      - Requests that are in progress;
+        **requests/active**.
+
+    * - **unit_application_processes_running**
+      - Gauge
+      - Running processes, including the idle and the detached ones;
+        **processes/running**.
+
+    * - **unit_application_processes_starting**
+      - Gauge
+      - Processes that are being started;
+        **processes/starting**.
+
+    * - **unit_application_processes_idle**
+      - Gauge
+      - Idle processes;
+        **processes/idle**.
+
+    * - **unit_application_processes_unaccounted**
+      - Gauge
+      - Processes that did not become ready in time
+        and are not known to have exited;
+        **processes/unaccounted**.
+
+    * - **unit_application_processes_detached**
+      - Gauge
+      - Processes that work on after their response;
+        **processes/detached**.
+
+Unit doesn't stop to take a snapshot:
+it reads the counters one by one while requests are served,
+so under load two related numbers can differ by a few units for a moment.
+Reading them doesn't delay requests.
+
+To collect the metrics,
+open a :ref:`status socket <status-socket>`
+and add it to the Prometheus configuration:
+
+.. code-block:: yaml
+
+   scrape_configs:
+     - job_name: unit
+       static_configs:
+         - targets: ["127.0.0.1:9180"]
+
+Some queries to start with:
+
+.. list-table::
+    :header-rows: 1
+
+    * - Query
+      - Meaning
+
+    * - **rate(unit_requests_total[5m])**
+      - Requests per second.
+
+    * - **unit_application_processes_running - unit_application_processes_idle**
+      - Busy processes of each app.
+
+    * - **unit_application_processes_unaccounted > 0**
+      - An app hangs while it starts.
+
+    * - **increase(unit_access_log_lost_records_total[1h]) > 0**
+      - The access log is incomplete.
+
+.. _status-socket:
+
+=============
+Status socket
+=============
+
+*(since 1.38.0)*
+
+A process that can use the control API can change the configuration,
+and a monitoring agent doesn't need that right.
+The **--status** :ref:`startup option <source-startup>`
+opens a second socket that can only read the statistics:
+
+.. code-block:: console
+
+   # unitd --status 127.0.0.1:9180
+
+.. code-block:: console
+
+   # unitd --status :nxt_hint:`unix:/path/to/status.unit.sock <Note the unix: prefix>` --status-group :nxt_ph:`monitoring <Group of the monitoring agent>` --status-mode 0660
+
+The socket is off by default.
+It answers **GET** requests
+to **/status**, its subsections, and **/metrics**;
+any other method gets a 405 response,
+and any other path gets a 404 one.
+Unlike the control API,
+it leaves out the file names:
+the **lib** option of modules
+and the **path** option of the access log.
+
+.. warning::
+
+   The status socket has no authentication and no TLS.
+   Anyone who can connect to it can see the names of your apps
+   and how busy they are.
+   Prefer a UNIX domain socket or a loopback address;
+   for any other address, Unit logs a warning at startup.
+
+   A UNIX domain socket is protected by its file permissions,
+   0600 by default;
+   use **--status-mode**, **--status-user**, and **--status-group**
+   to change them.
+   Abstract sockets (**unix:@name**) are refused
+   because they have no file permissions.
+
+The socket serves up to 16 connections at a time
+and closes any connection above that number.
+A client has 5 seconds to send its request.
+
+In Kubernetes, Prometheus connects to the address of the pod,
+so a loopback address isn't enough:
+
+- Use **--status 0.0.0.0:9180**,
+  limit access to the port with a **NetworkPolicy**,
+  and don't add the port to a **Service** that is open to the outside.
+
+- Point the readiness probe at the port of the app,
+  not at the status socket:
+  a response from **/status** means that Unit itself runs,
+  not that your app can serve requests.
 
 .. note::
 

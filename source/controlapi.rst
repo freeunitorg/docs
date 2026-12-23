@@ -14,7 +14,7 @@ accessible via a RESTful control API,
 and entirely manageable over HTTP.
 The control API provides a root object
 (**/**)
-that comprises four primary options:
+that comprises five primary options:
 
 .. list-table::
    :header-rows: 1
@@ -33,6 +33,12 @@ that comprises four primary options:
    * - **/control**
      - Queried for
        :ref:`application restart <configuration-proc-mgmt>`.
+
+   * - **/metrics**
+     - Queried for the same statistics
+       :ref:`in the Prometheus format <status-metrics>`.
+
+       *(since 1.38.0)*
 
    * - **/status**
      - Queried for
