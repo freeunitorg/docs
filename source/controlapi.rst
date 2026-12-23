@@ -60,6 +60,12 @@ may benefit from this
 `third-party extension
 <https://marketplace.visualstudio.com/items?itemName=Stanislav.vscode-nginx-unit>`__.
 
+The control socket answers one request per connection:
+each response has a **Connection: close** header field,
+and Unit closes the connection after it.
+A client that keeps its connection open
+must open a new one for each request.
+
 .. nxt_details:: No configuration files used
    :hash: no-config-files
 

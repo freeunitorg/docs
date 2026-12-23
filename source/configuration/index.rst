@@ -5333,6 +5333,22 @@ to set the interface explicitly.
    allowing to route requests
    regardless of the app's factual path.
 
+.. note::
+
+   An ASGI app's **lifespan** startup runs
+   when Unit starts an app process.
+   Unit starts **spare** processes
+   with the configuration
+   and the others on requests;
+   see :ref:`configuration-proc-mgmt-prcs`.
+   Without **processes**,
+   or with an integer **processes**,
+   the processes start at once.
+   With **"spare": 0**,
+   the first request starts the first process.
+   To run the startup without a request,
+   keep **"spare": 1**.
+
 .. _configuration-python-targets:
 
 Targets
@@ -5860,6 +5876,14 @@ In turn, the **http** option exposes the following settings:
     * - Option
       - Description
 
+    * - **body_buffer_size**
+      - Number of bytes of a request body
+        that Unit keeps in memory.
+        A longer body goes to a temporary file
+        in **body_temp_path**.
+
+        The default is 16384 (16 KB).
+
     * - **body_min_rate**
       - Minimum transfer rate, in bytes per second,
         of the request body from the client.
@@ -5883,6 +5907,18 @@ In turn, the **http** option exposes the following settings:
         it returns a 408 "Request Timeout" response.
 
         The default is 30.
+
+    * - **body_temp_path**
+      - Directory for the temporary files
+        of request bodies
+        longer than **body_buffer_size**.
+        It must be writable by the user Unit runs as,
+        and large enough for the bodies in flight:
+        in a container,
+        a small tmpfs makes large uploads fail.
+
+        The default is the :ref:`--tmpdir <source-startup>`
+        directory of **unitd**.
 
     * - **chunked_transform**
       - Boolean;
