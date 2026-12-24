@@ -617,6 +617,11 @@ and the **path** option of the access log.
 The socket serves up to 16 connections at a time
 and closes any connection above that number.
 A client has 5 seconds to send its request.
+The limit is for all clients together:
+on a TCP address, a client that holds all 16 connections
+keeps your monitoring out,
+so limit who can reach the port.
+The control API isn't affected.
 
 In Kubernetes, Prometheus connects to the address of the pod,
 so a loopback address isn't enough:
