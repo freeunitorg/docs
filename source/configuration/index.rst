@@ -5981,6 +5981,26 @@ In turn, the **http** option exposes the following settings:
 
         The default is 30.
 
+    * - **large_header_buffer_size**
+      - Size, in bytes, of a buffer
+        for a request header
+        that doesn't fit in the initial 2 KB.
+        The request line, or a single header field,
+        must fit in one buffer;
+        otherwise, Unit returns
+        a 431 "Request Header Fields Too Large" response.
+        Raise it if clients send long URIs, cookies, or tokens.
+
+        The default is 8192 (8 KB).
+
+    * - **large_header_buffers**
+      - Maximum number of such buffers for one request.
+        If the header needs more,
+        Unit returns
+        a 431 "Request Header Fields Too Large" response.
+
+        The default is 4.
+
     * - **log_route**
       - Boolean;
         enables or disables
@@ -6127,6 +6147,33 @@ In turn, the **http** option exposes the following settings:
            in a directory rather than resolving to a file — the **index**
            file is served without any MIME filtering, so a **types**
            exclusion cannot protect it.
+
+    * - **websocket**
+      - Object;
+        configures WebSocket connections:
+
+        - **keepalive_interval**: number of seconds
+          without data from the client
+          after which Unit sends it a ping.
+          Keep it below **read_timeout**,
+          so that the answers of the client keep an idle connection open.
+          If set to 0, Unit sends no pings.
+
+          The default is 30.
+
+        - **max_frame_size**: maximum size, in bytes,
+          of a frame from the client, together with the frame header.
+          If a frame is larger,
+          Unit closes the connection with the status code 1009.
+
+          The default is 1048576 (1 MB).
+
+        - **read_timeout**: maximum number of seconds
+          to wait for data from the client.
+          If nothing arrives within this interval,
+          Unit closes the connection.
+
+          The default is 60.
 
 The **telemetry** option exposes the following settings:
 
