@@ -422,7 +422,11 @@ lego sets ``LEGO_HOOK_CERT_PATH``, ``LEGO_HOOK_CERT_KEY_PATH`` and
 ``LEGO_HOOK_CERT_NAME`` for the hook. ``LEGO_HOOK_CERT_NAME`` is the
 first **--domains** value, so the Unit certificate must use that name.
 For a wildcard certificate, use **--dns** *<provider>* instead of
-**--http**. Unit then needs no challenge route.
+**--http**. Unit then needs no challenge route. If the first domain is
+**\*.example.org**, the certificate has that name in Unit, but lego writes the
+files as :file:`_.example.org.crt` and :file:`_.example.org.key`. To choose
+between manual and automatic checks over DNS, see
+:ref:`howto-certbot-wildcard`.
 
 lego has no timer of its own. A systemd timer that runs **lego run**
 once a day is enough, because a run with nothing due changes nothing.
