@@ -13,9 +13,9 @@
 FreeUnit 1.37.4 Released
 ########################
 
-FreeUnit 1.37.4 was released on **29 December 2026**. It is a bug-fix release of the
-1.37 line. The changelog has 106 entries: 3 security fixes, 3 new start
-options, 94 bug fixes and 6 changes.
+FreeUnit 1.37.4 was released on **29 December 2026**. It is a bug-fix release
+of the 1.37 line. The changelog has 112 entries: 3 security fixes, 3 new start
+options, 100 bug fixes and 6 changes.
 
 The security fixes are the name check of a certificate or script request in
 the main process, the mounts of a ``rootfs``, and the update of Wasmtime to
@@ -29,8 +29,9 @@ libunit.
 
 Two things can change how a working setup behaves: the mounts of a
 ``rootfs`` are now made in a mount namespace of the application, and unitd
-exits when it cannot create the pid file. Read
-:ref:`release-1-37-4-upgrade` before you upgrade.
+exits when it cannot create the pid file. Go applications must be
+built again with the new Go package. Read :ref:`release-1-37-4-upgrade`
+before you upgrade.
 
 .. _release-1-37-4-options:
 
@@ -229,6 +230,8 @@ Configuration Updates and Listeners
 - The router could use freed memory at the end of a configuration update when
   a second update arrived before the first one was applied, for example after
   a restart of the controller.
+- The configuration was replaced by an empty one if the router process exited
+  while it applied the configuration at its start.
 
 .. _release-1-37-4-processes:
 
@@ -243,7 +246,8 @@ Application Processes
 - The router process could crash on SIGSEGV when an application was restarted
   while requests waited in its queue. A waiting request now goes to the new
   processes, and a request that an old process already took is run by that
-  process, once.
+  process, once. A request whose body is still being sent to the process can
+  still fail.
 - After an application with ``threads`` above 1 was removed, the router kept
   freed ports of its processes, and a later process with the same pid could
   get one of them.
@@ -280,6 +284,12 @@ Application Processes
 - An application did not get a request if the router sent a very small part
   of the request body without shared memory; the client waited until a
   timeout.
+- A request with a body of about 16 KB or more waited for its body as long as
+  other requests waited in the queue of the application. PHP, Perl, Ruby,
+  Java, WebAssembly and Python WSGI applications were affected. The bug was
+  in 1.19.0 and later.
+- An application process might stop answering for good if its message queue
+  was full when it asked the router for a shared memory segment or a port.
 
 .. _release-1-37-4-control:
 
@@ -296,6 +306,9 @@ Control API
 - With some hundreds of applications, or with very long names of
   applications, ``GET /status`` returned wrong names or the controller
   process crashed.
+- The control API could answer with a wrong error text, or the controller
+  process could crash, when an error in a JavaScript module or in the
+  configuration had a text of about 2 KB or more.
 - The control API did not report the line and the column of a JSON error when
   the text before the error in that line was not valid UTF-8.
 - After a failed store or a failed start, a DELETE could remove a certificate
@@ -351,7 +364,7 @@ Language Modules and libunit
   refused; ``65736`` was sent as 200.
 - **Python.** With Python before 3.13, daemon threads were not awaited at
   exit in applications that use logging in more than one thread; the bug had
-  appeared in 1.36.0.
+  appeared in 1.35.2.
 - **Python and Ruby.** A response body of 4 GiB or more from a Ruby file or a
   Python ``bytes`` object could be cut or not sent.
 - **Perl.** Every delayed or streaming response leaked the responder
@@ -389,10 +402,15 @@ Language Modules and libunit
   response before its queued output; ``drain`` reached only the last waiting
   response; and a WebSocket close that the server started took 5 seconds and
   emitted no ``close`` event.
+- In the Node.js module, the response object had no appendHeader(); Next.js
+  answered requests for prerendered pages with status 500.
 - **Go.** A large response could hang when the answer of the router came
   while Write() waited for shared memory.
 - **Go.** A request with a body could stay without an answer; the application
   has to be built again with the new package.
+- A Go application with the ``requests`` limit could stop answering, because
+  a process that had reached the limit did not exit. Applications must be
+  built again with the new Go package.
 - **Ruby.** An application that wrote to ``rack.errors`` or read
   ``rack.input`` of a request from an at_exit block or the
   ``on_worker_shutdown`` hook read freed memory at process exit. A debug
@@ -445,6 +463,10 @@ Nothing in this list changes in 1.37.4. It is here so that you can prepare.
   Docker entrypoint now warns when that changes the result, and when the
   image is ``java-26``.
 
+  1.38 will not start when a regular file with data is at the path of the
+  control socket, and will use only the bytes that ``Content-Length`` counts
+  as the body of a control request. Both now get a warning in the log.
+
 .. _release-1-37-4-upgrade:
 
 Upgrade Notes
@@ -480,8 +502,9 @@ Some behavior changes are visible to operators and applications:
   returned 80 for an IPv4 listener on any port. Check an application that
   builds links with it. ``request.login()`` logs a warning and will throw
   ``ServletException`` in 1.38.
-- Go: build the application again with the new package to get the fix for a
-  request with a body.
+- Go: applications must be built again with the new Go package. Two fixes are
+  in the package: a request with a body that could stay without an answer,
+  and a process that did not exit at the ``requests`` limit.
 - Java, Python and Perl on musl, as in the Alpine images: the default stack
   of a worker thread is as large as the soft stack limit, up to 8M, when
   ``thread_stack_size`` is not set.

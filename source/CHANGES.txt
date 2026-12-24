@@ -175,7 +175,8 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
     *) Bugfix: the router process could crash on SIGSEGV when an application
        was restarted while requests waited in its queue. A waiting request
        now goes to the new processes, and a request that an old process
-       already took is run by that process, once.
+       already took is run by that process, once. A request whose body is
+       still being sent to the process can still fail.
 
     *) Bugfix: the router could use freed memory at the end of a
        configuration update when a second update arrived before the first
@@ -232,6 +233,13 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
     *) Bugfix: with some hundreds of applications, or with very long names
        of applications, "GET /status" returned wrong names or the controller
        process crashed.
+
+    *) Bugfix: the control API could answer with a wrong error text, or the
+       controller process could crash, when an error in a JavaScript module
+       or in the configuration had a text of about 2 KB or more.
+
+    *) Bugfix: the configuration was replaced by an empty one if the router
+       process exited while it applied the configuration at its start.
 
     *) Bugfix: the control API did not report the line and the column of a
        JSON error when the text before the error in that line was not valid
@@ -331,7 +339,7 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
 
     *) Bugfix: Python: with Python before 3.13, daemon threads were not
        awaited at exit in applications that use logging in more than one
-       thread; the bug had appeared in 1.36.0.
+       thread; the bug had appeared in 1.35.2.
 
     *) Bugfix: Python and Ruby: a response body of 4 GiB or more from a Ruby
        file or a Python "bytes" object could be cut or not sent.
@@ -381,11 +389,19 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
        only the last waiting response; and a WebSocket close that the server
        started took 5 seconds and emitted no "close" event.
 
+    *) Bugfix: in the Node.js module, the response object had no
+       appendHeader(); Next.js answered requests for prerendered pages with
+       status 500.
+
     *) Bugfix: Go: a large response could hang when the answer of the router
        came while Write() waited for shared memory.
 
     *) Bugfix: Go: a request with a body could stay without an answer; the
        application has to be built again with the new package.
+
+    *) Bugfix: a Go application with the "requests" limit could stop
+       answering, because a process that had reached the limit did not exit.
+       Applications must be built again with the new Go package.
 
     *) Bugfix: Ruby: an application that wrote to "rack.errors" or read
        "rack.input" of a request from an at_exit block or the
@@ -412,6 +428,15 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
     *) Bugfix: an application did not get a request if the router sent a
        very small part of the request body without shared memory; the client
        waited until a timeout.
+
+    *) Bugfix: a request with a body of about 16 KB or more waited for its
+       body as long as other requests waited in the queue of the
+       application. PHP, Perl, Ruby, Java, WebAssembly and Python WSGI
+       applications were affected. The bug was in 1.19.0 and later.
+
+    *) Bugfix: an application process might stop answering for good if its
+       message queue was full when it asked the router for a shared memory
+       segment or a port.
 
     *) Bugfix: Docker images: with more than one ".json" file in
        "/docker-entrypoint.d/", each file replaced the whole configuration,
@@ -466,6 +491,11 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
        1.38 will apply the files of /docker-entrypoint.d/ in name order. The
        Docker entrypoint now warns when that changes the result, and when
        the image is "java-26".
+
+       1.38 will not start when a regular file with data is at the path of
+       the control socket, and will use only the bytes that "Content-Length"
+       counts as the body of a control request. Both now get a warning in
+       the log.
 
 
 Changes with FreeUnit 1.37.3                                     27 Nov 2026
