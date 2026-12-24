@@ -37,7 +37,8 @@ Generating Certificates
    differently.  Perhaps, the easiest approach is to use the `webroot
    <https://eff-certbot.readthedocs.io/en/stable/using.html#webroot>`__ method
    by having Certbot store a certain file locally and then access it by your
-   domain name.  First, configure Unit with a temporary route at port 80:
+   domain name.  First, configure Unit with a route at port 80.  Keep this
+   route: each renewal uses it again:
 
    .. code-block:: json
 
@@ -81,7 +82,9 @@ Generating Certificates
       # certbot certonly --manual --preferred-challenges dns -d :nxt_ph:`www.example.com <Your domain name>`
 
    Certbot will provide instructions on updating the DNS entries to prove
-   domain ownership.
+   domain ownership.  Certbot can't renew such a certificate automatically.
+   For automatic renewal over DNS, use a Certbot `DNS plugin
+   <https://eff-certbot.readthedocs.io/en/stable/using.html#dns-plugins>`__.
 
    Any such :program:`certbot` command stores the resulting **.pem** files
    as follows:
@@ -92,7 +95,7 @@ Generating Certificates
       └── live/
           └── :nxt_hint:`www.example.com <Your website name>`
               ├── :nxt_hint:`cert.pem <Leaf website certificate>`
-              ├── :nxt_hint:`chain.pem <Root CA certificate chain>`
+              ├── :nxt_hint:`chain.pem <Intermediate CA certificates>`
               ├── :nxt_hint:`fullchain.pem <Concatenation of the two PEMs above>`
               └── :nxt_hint:`privkey.pem <Your private key, must be kept secret>`
 
@@ -178,7 +181,19 @@ listener uses another name, such as **certbot1** in the steps above,
 either upload the bundle and point the listener at the lineage name once,
 or run the hook from a wrapper that sets **UNIT_CERT_NAME=certbot1**.
 Otherwise renewal uploads a bundle that no listener uses, and the old
-certificate expires. For manual renewal and rollover, which works on all
+certificate expires.
+
+Certbot runs the hook only once for each new certificate. If Unit is down at
+that moment, Certbot doesn't upload the bundle later. To upload it after every
+run of the timer, add the **certbot.service** drop-in file from the same
+section.
+
+Let's Encrypt issues certificates for 90 days. From February 10, 2027, it
+issues them for `64 days <https://letsencrypt.org/2026/10/07/64-day-certs.html>`__,
+and from February 16, 2028, for 45 days. Set up automatic renewal, and remove
+fixed renewal dates from your scripts.
+
+For manual renewal and rollover, which works on all
 versions:
 
 #. Repeat the preceding steps to renew the certificates and upload the new
