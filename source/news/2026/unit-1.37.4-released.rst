@@ -1,8 +1,8 @@
 .. meta::
-   :og:description: FreeUnit 1.37.4 fixes security issues in the main
-                    process and updates Wasmtime to 48.0.12, accepts an
-                    abstract control socket, loads each language module in
-                    its own process, and fixes router, controller and
+   :og:description: FreeUnit 1.37.4 is a bug-fix release with three security
+                    fixes: it adds the --pid none, --control none and
+                    --config FILE options, makes the mounts of a rootfs in
+                    a mount namespace, and fixes router, controller and
                     language module bugs.
 
 :orphan:
@@ -13,164 +13,437 @@
 FreeUnit 1.37.4 Released
 ########################
 
-FreeUnit 1.37.4 was released on **29 December 2026**. It is a bug-fix
-release with three security fixes.
+FreeUnit 1.37.4 was released on **29 December 2026**. It is a bug-fix release of the
+1.37 line. The changelog has 106 entries: 3 security fixes, 3 new start
+options, 94 bug fixes and 6 changes.
 
-The security fixes are in the main process and in Wasmtime: the name check of
-a certificate or script request from the router, the unmount of ``rootfs``
-mounts without a mount namespace, and the update of Wasmtime to 48.0.12. The
-first two need a compromised router process or an application user who can
-write to the rootfs.
+The security fixes are the name check of a certificate or script request in
+the main process, the mounts of a ``rootfs``, and the update of Wasmtime to
+48.0.12.
 
-The release also fixes router crashes during a configuration update, leaks
-after a configuration that failed to apply, and two faults of
-``idle_timeout``. unitd now starts with an abstract UNIX control socket, and
-it loads each language module in its own process, which fixes the PHP modules
-on Alpine Linux. There are fixes for the Python, Perl, Ruby and WebAssembly
-modules and for libunit.
+The release fixes crashes of the router during configuration updates and
+application restarts, faults of ``idle_timeout``, large responses of the
+control API, and the PHP modules on Alpine Linux. There are fixes for the
+Python, Perl, PHP, Java, Node.js, Go, Ruby and WebAssembly modules and for
+libunit.
+
+Two things can change how a working setup behaves: the mounts of a
+``rootfs`` are now made in a mount namespace of the application, and unitd
+exits when it cannot create the pid file. Read
+:ref:`release-1-37-4-upgrade` before you upgrade.
+
+.. _release-1-37-4-options:
+
+New Start Options
+=================
+
+These options help in a container with a read-only root file system.
+
+- ``--pid none`` starts unitd with no pid file.
+- ``--control none`` starts unitd with no control socket. The controller
+  still loads the stored configuration.
+- ``--config FILE`` loads the configuration from a file and does not read or
+  write the state directory. unitd exits with status 1 when the file cannot
+  be read, is not valid, or cannot be applied. The control API then answers
+  only GET requests.
 
 .. _release-1-37-4-security:
 
 Security Fixes
 ==============
 
-- **Certificate and script requests to the main process.** The router asks
-  the main process for the file of a certificate bundle or an njs script by
-  name. The main process opened any path that the request named, such as
-  ``../`` followed by a file name, and gave the router the descriptor. A
-  name without a NUL made the main process read past the message. A router
-  process that an attacker controls was able to get a descriptor of a file
-  that only root can open in this way. The name is now checked as for storing and deleting a bundle: it is
-  not empty, has no ``/``, does not start with ``.``, and has nothing after
-  the NUL. The names of script requests are checked the same way.
-- **Unmount of rootfs mounts.** Without a mount namespace, the main process
-  unmounted the ``rootfs`` mount destinations of an application as root, by
-  path, and it followed symlinks. A rootfs that the application user can
-  write could hold a symlink, such as ``proc``, that points outside the
-  rootfs. The main process then detached the host mount at that place. The
-  unmount now walks each destination inside the rootfs, as the mount does,
-  and skips one that leaves it, with an alert. Only an application with
-  ``rootfs`` isolation and no ``mount`` namespace is affected.
-- **Wasmtime 48.0.12.** The ``wasm-wasi-component`` module and the ``wasm``
-  module use Wasmtime 48.0.12. It fixes RUSTSEC-2026-0629 to
-  RUSTSEC-2026-0648, which 48.0.11 fixed, and RUSTSEC-2026-0691,
-  RUSTSEC-2026-0692 and RUSTSEC-2026-0693. In the worst case a guest could
-  crash the host or corrupt its memory. The WebAssembly modules get the fix
-  when they are built from this release.
+- The main process opened any certificate bundle path that a router process
+  named in a CERT_GET request, such as ``../`` followed by a file name, and
+  gave the router the descriptor. A name without a NUL made it read past the
+  message. The name is now checked as for storing and deleting a bundle: not
+  empty, without ``/``, not starting with ``.``, and with nothing after the
+  NUL. The names of njs script requests are checked the same way.
+- Without a mount namespace, the main process unmounted the ``rootfs`` mount
+  destinations of an application as root, by path and following symlinks. A
+  rootfs that the application user can write could hold a symlink such as
+  ``proc`` pointing outside it, and the main process then detached the host
+  mount at that place. The mounts of a rootfs are now made in a mount
+  namespace of the application, and on Linux the main process unmounts
+  nothing. Where the host refuses that namespace, the unmount follows no
+  symlink, and a mount behind a link stays, with an alert.
+- The ``wasm-wasi-component`` module and the ``wasm`` module use Wasmtime
+  48.0.12. It fixes RUSTSEC-2026-0629 to RUSTSEC-2026-0648 (fixed in 48.0.11)
+  and RUSTSEC-2026-0691, RUSTSEC-2026-0692 and RUSTSEC-2026-0693: in the
+  worst case a guest could crash the host or corrupt its memory.
+
+.. _release-1-37-4-rootfs:
+
+Applications with a rootfs
+==========================
+
+The mounts of an application with ``rootfs`` isolation are made in another
+way. Read this section before you upgrade if you use ``rootfs``.
+
+- The mounts of a ``rootfs`` are made in a mount namespace of the
+  application. They are not visible on the host, and applications with the
+  same ``rootfs`` do not share /tmp any more. With private host mounts, a
+  volume that the host unmounts stays busy until the application stops, and
+  the application does not see what the host mounts in the rootfs later.
+- If the host refuses unshare(CLONE_NEWNS), the mounts of a ``rootfs`` are
+  made on the host as before, with a warning. This is deprecated, and 1.38
+  will not start such an application.
+- After a restart, a new application process with a ``rootfs`` could get or
+  lose the /tmp of the old one, and a restart could answer 503.
+- If the host refuses a mount namespace, a restart of an application with a
+  ``rootfs`` could answer 503, or the application could lose its /proc, /tmp
+  or a language directory.
+- The main process crashed when an application had a ``rootfs`` and unitd ran
+  without root and without CAP_SETUID; the bug had appeared in NGINX Unit
+  1.21.0.
 
 .. _release-1-37-4-startup:
 
-Startup and Control Socket
-==========================
+Startup, Signals and Logs
+=========================
 
 - unitd did not exit when it could not create the pid file. The reason was
   not logged, and the main process stayed, with the control socket bound and
   no other process started. The failure is now logged at alert level, and
   unitd exits with status 1.
-- With an abstract UNIX socket as the control socket,
-  ``--control unix:@name``, unitd failed to start with ``chmod("") failed``.
-  It starts now, on Linux. Such a socket has no file and no file
-  permissions. The peer credential check of the controller is its access
-  control: the controller accepts root and the user that unitd runs as, and
-  ``--control-user`` and ``--control-group`` only add to the peers that it
-  accepts. Every process in the network namespace can connect to the name,
-  so the check is what protects the socket.
-- unitctl connects to an abstract control socket too. It looked for a file
-  named ``@name`` and reported that the socket was not found.
-- unitd that started with an empty environment, as with ``env -i``, leaked a
-  buffer the size of its command line in each process.
+- After SIGTERM or SIGQUIT, unitd could wait for ever and leave a prototype
+  or an application process behind when the signal arrived while an
+  application process was starting or exiting. A prototype that got such a
+  signal while it was starting could read freed memory.
+- When the parent of unitd ignored SIGCHLD, unitd found no language module
+  and refused the stored configuration, did not exit on SIGTERM, and did not
+  restart a router or a controller that had ended. unitd now sets SIGCHLD to
+  its default action at start.
+- When fork() failed for a store of the configuration, the main process did
+  not answer the controller, so the client and every later change of the
+  configuration waited for ever.
+- With an abstract UNIX socket as the control socket, ``--control
+  unix:@name``, unitd failed to start with ``chmod("") failed``. It starts
+  now, on Linux. Such a socket has no file permissions: the peer credential
+  check of the controller is its access control, and ``--control-user`` and
+  ``--control-group`` only add to the peers that it accepts. unitctl connects
+  to such a socket too; it looked for a file named ``@name`` and reported
+  that the socket was not found. The title of the main process shows the
+  address as it was given.
+- unitd started with an empty environment leaked a buffer the size of its
+  command line in each process.
+- unitd did not log why it could not open its log file at start or at log
+  rotation, or why it did not use a stored certificate or script.
+- A log rotation with the USR1 signal while an application process was
+  starting could stall the application: the first request of the process got
+  no response, and with one process the application answered no more
+  requests; the process also kept writing to the old log file.
+- Only the current access log was reopened by SIGUSR1; other logs that were
+  still in use kept the old file.
+- The ``stderr`` file of an application was replaced by the main log when
+  logs were rotated with SIGUSR1.
+- When unitd refuses the stored configuration at start, the log now says that
+  it runs an empty configuration and that the next change replaces
+  ``conf.json``, and how to save this file. A ``conf.json`` or ``version``
+  file that cannot be read is an alert now; it was passed over in silence.
+  Only the log changes. FreeUnit 1.38 will keep the refused file, and will
+  leave only the TLS listener closed that cannot be set up.
 
-.. _release-1-37-4-modules-startup:
+.. _release-1-37-4-http:
 
-Language Modules at Startup
-===========================
+Routes, Static Files and HTTP
+=============================
 
-On Alpine Linux, the PHP 8.4, 8.5 and 8.6 libraries share one file name. The
-second PHP module then failed to load with ``symbol not found``, because
-one process loaded all modules to read their versions. Each language
-module is now loaded in its own process at startup. A module that crashes or
-fails there is skipped, with an alert, and the other modules stay available.
-
-.. _release-1-37-4-router:
-
-Router and Configuration
-========================
-
-- The router process could crash when a connection to a TLS listener sent its
-  first bytes after a configuration update had removed ``tls`` from that
-  listener. Such a connection is now closed.
+- The router process could crash on SIGSEGV when a connection to a TLS
+  listener sent its first bytes after a reconfiguration had removed ``tls``
+  from that listener. Such a connection is now closed.
+- The router could crash when a configuration with TLS was replaced.
 - A ``share`` made one nested call for each share path with no file and for
-  each ``fallback``. So a long fallback chain or a fallback cycle crashed the
+  each ``fallback``, so a long fallback chain or a fallback cycle crashed the
   router on musl, and very many share paths crashed it on glibc. The shares
   and the fallbacks are now tried in a loop. A chain of more than 127 actions
-  whose fallbacks pass to the next route now gets ``500`` for GET and HEAD
+  whose fallbacks pass to the next route now gets status 500 for GET and HEAD
   requests too.
+- For methods other than GET and HEAD, the ``response_headers`` of a
+  ``share`` were added to the response of its ``fallback``, and those of the
+  ``fallback`` were ignored.
+- The index file was not found with a constant ``share`` and ``chroot``.
+- The router process could crash on SIGBUS when it compressed a static file
+  that another process truncated, or when the temporary file had no space
+  left. Such a request now gets 500.
+- A ``chroot`` of a ``share`` that a variable made empty opened the file with
+  no chroot. The request now gets 404 or goes to the ``fallback``. A literal
+  ``"chroot": ""`` still means no chroot.
+- A ``pass`` with variables applied the ``rewrite`` of the original action a
+  second time.
+- A response was not released when a ``response_headers`` template failed.
+- The last character of a path or the newline of an access log record could
+  be lost when a JavaScript template used an operator.
+- JavaScript templates could get the value of another variable.
+- A failure of a JavaScript module was not handled in the next template of
+  the same request.
+- A compression encoding could be chosen wrongly when ``compressors`` had
+  many entries.
+- With an old PCRE library, regular expressions in routes failed for requests
+  without a query or a host.
+- A response had the field ``Transfer-Encoding: chunked`` twice if the
+  application set it, too; some clients, for example those written in Go and
+  nginx as a proxy, refused such a response.
+- On x86-64, a date before 1970 in ``If-Modified-Since`` gave a 304 response,
+  and in ``If-Unmodified-Since`` never gave a 412 response.
+- An IPv6 address that ends with ``::`` after seven groups, such as
+  ``1:2:3:4:5:6:7::/112``, was refused.
+- A certificate bundle with an ``EC PARAMETERS`` block, which ``openssl
+  ecparam -genkey`` writes by default, was refused.
+- A WebSocket PONG or CLOSE frame could be sent inside a large frame of the
+  application.
+
+.. _release-1-37-4-proxy:
+
+Proxy and Access Log Variables
+==============================
+
+- The $response_header_* variables of a proxied response could have a wrong
+  value in the access log.
+- The $response_header_* variables of an application response could have a
+  wrong value in the access log.
+- The router could crash when a proxied request timed out.
+- A proxied request whose sending failed did not release its memory.
+- A proxied response with ``Content-Length: 0`` was not completed until the
+  upstream server closed the connection.
+
+.. _release-1-37-4-config:
+
+Configuration Updates and Listeners
+===================================
+
 - A configuration that failed to apply left resources behind: the engines and
-  threads of ``listen_threads`` with their descriptors, the listen sockets
-  that were not yet created, the njs state, and the descriptors of its
-  applications. A few such requests used up the descriptors of the router,
-  and it stopped accepting connections. An application whose configuration
-  failed at a late step could also make the router read freed memory and
-  exit. A configuration that no listener uses, or that opens an access log,
-  also leaked its njs state.
-- The router process could crash when an application process exited, for
-  example at ``"limits": {"requests"}``, while its application was being
-  removed or changed in the configuration.
+  threads of ``listen_threads``, with their descriptors, so a few such
+  requests used up the descriptors of the router and it stopped accepting
+  connections; the listen sockets not yet created; the njs state; and the
+  descriptors of its applications. An application whose configuration failed
+  at a late step could also make the router read freed memory and exit. A
+  configuration that no listener uses, or that opens an access log, also
+  leaked its njs state.
+- The file of a Unix domain socket could stay after a failed reconfiguration
+  or a restart of the router, and the socket could not be bound again.
+- A listener could keep an old configuration after a failed reconfiguration.
+- The files of the Unix sockets of listeners and of the control socket get
+  their mode when they are created.
+- After an unclean exit, the server did not start with its stored
+  configuration if a listener used a Unix socket file.
+- The router could use freed memory at the end of a configuration update when
+  a second update arrived before the first one was applied, for example after
+  a restart of the controller.
+
+.. _release-1-37-4-processes:
+
+Application Processes
+=====================
+
+- The router process could crash on SIGSEGV when an application process
+  exited, for example at ``"limits": {"requests"}``, while its application
+  was being removed or changed in the configuration.
+- The router process could crash when an application process exited while its
+  WebSocket connections were in use.
+- The router process could crash on SIGSEGV when an application was restarted
+  while requests waited in its queue. A waiting request now goes to the new
+  processes, and a request that an old process already took is run by that
+  process, once.
+- After an application with ``threads`` above 1 was removed, the router kept
+  freed ports of its processes, and a later process with the same pid could
+  get one of them.
+- The router could read freed memory when the last process of an application
+  died with requests that it had not acknowledged.
+- A request could stay without an answer when its application process ended
+  after ``listen_threads`` was decreased.
+- A process that did not answer within ``start_timeout`` could hold its slot
+  until the application was reconfigured.
+- A client could get 500 instead of the last response of a process that exits
+  at the ``requests`` limit.
 - The ``idle_timeout`` of an application could stop a process that had just
-  taken a request. The router then answered ``500`` for a request that the
-  process ran, or left a request in the queue with no process to start for
-  it. With several contexts in one process, the process count could wrap, and
-  after that no process started again. A process that the idle timer stops
-  now stays in the application until it exits.
-- A ``sendfile()`` write was not bounded by the write limit of a connection,
-  so one connection could hold the router engine for longer than intended.
+  taken a request, so the router answered 500 for a request that the process
+  ran, or left a request in the queue with no process to start for it. With
+  several contexts in one process the process count could wrap, after which
+  no process started again. A process that the idle timer stops now stays in
+  the application until it exits. A request waits for it only while it may
+  still take requests, for about 2 seconds at most; then its place is given
+  to a new process, so there can be more processes than ``max`` for a short
+  time.
+- On Alpine Linux, where the PHP 8.4, 8.5 and 8.6 libraries share one file
+  name, the second PHP module failed to load with ``symbol not found``. Each
+  language module is now loaded in its own process at startup; a module that
+  crashes or fails there is skipped with an alert.
+- A sendfile() write was not bounded by the write limit of a connection, so
+  one connection could hold the router engine for longer than intended.
 - A port could stop delivering messages after a message with descriptors
   could not be held back for its marker, and queue messages could run before
   a held message that they depend on.
+- Error handling of messages between Unit processes.
 - A failed memory allocation for a chunk header, or for an upstream
   connection of a ``proxy`` action, leaked the request and its connection, or
   read memory that was not set.
+- An application did not get a request if the router sent a very small part
+  of the request body without shared memory; the client waited until a
+  timeout.
+
+.. _release-1-37-4-control:
+
+Control API
+===========
+
 - The controller could use freed memory when a control request waited for an
   earlier one, or for the answer of the router, for longer than 300 seconds
   after its first read found no data.
+- The control API closed the connection after the first partial write of a
+  response, so a large response, such as a configuration of several hundred
+  kilobytes, arrived cut, with a correct ``Content-Length``. The whole
+  response is sent now.
+- With some hundreds of applications, or with very long names of
+  applications, ``GET /status`` returned wrong names or the controller
+  process crashed.
+- The control API did not report the line and the column of a JSON error when
+  the text before the error in that line was not valid UTF-8.
+- After a failed store or a failed start, a DELETE could remove a certificate
+  or a JS module that the stored configuration names, and the next start came
+  up with an empty configuration. The controller now refuses to delete what
+  the stored configuration names.
+- A stored configuration that an earlier version accepted, with a number out
+  of range in ``uidmap`` or ``gidmap``, or a Python ``module`` or
+  ``callable`` that is empty or holds a null character, is loaded with a
+  warning. The control API refuses such values now: ``wsgi\0x`` loaded
+  ``wsgi``. A malformed IPv4 address with a prefix in ``source`` or
+  ``destination``, such as ``10.0.0/8``, is still accepted and matches the
+  same addresses as before, but the log has a warning now.
 
 .. _release-1-37-4-languages:
 
 Language Modules and libunit
 ============================
 
-- **Python ASGI.** A task that the application left running could call
-  ``send()`` or ``receive()`` after the request had finished. A body sent
-  then could go into the response of the next request of the process, and a
-  WebSocket ``send()`` crashed the process. Such calls now raise an error. A
-  body delivery that held more than one message now serves every waiting
-  ``receive()``, and a ``receive()`` that waits when a WebSocket closes now
-  leaves the connection marked disconnected.
-- **Python WSGI.** ``start_response()`` leaked its status string when the
-  status code was not a number.
+- **Python ASGI.** A task that the application left running could call send()
+  or receive() after the request had finished. A body sent then could go into
+  the response of the next request of the process, and a WebSocket send()
+  crashed the process. Such a send() now raises an error, and an HTTP
+  receive() returns ``http.disconnect``. A body delivery that held more than
+  one message now serves every waiting receive().
+- **Python ASGI.** A WebSocket handshake request with a body larger than
+  ``body_buffer_size`` crashed the application process. The body is now
+  ignored.
+- **Python ASGI.** An application process could crash when it sent a
+  WebSocket text that is not valid Unicode; send() raises an exception now.
+- **Python ASGI.** receive() waited for ever after a large last response body
+  that had to wait for shared memory. receive() calls that were cancelled
+  behind a waiting one stayed in memory until the end of the request.
+- **Python ASGI.** When a WebSocket client sent a CLOSE frame, only the
+  newest receive() got ``websocket.disconnect``, and an older one, or one
+  called later, waited for ever. A receive() that still waited when the
+  application returned also waited for ever. All of them now get
+  ``websocket.disconnect``. A CLOSE between the fragments of a message was
+  taken for its last fragment.
+- **Python ASGI.** The headers of a response given as a generator or an
+  iterator were lost. A process whose application returned from ``lifespan``
+  without waiting for ``lifespan.shutdown`` stayed after the application was
+  removed, and unitd did not stop on SIGTERM.
+- **Python ASGI.** A request or lifespan task that waited for a future of its
+  own could be dropped by the garbage collector.
+- **Python ASGI.** A small WebSocket message that the application had not
+  read yet used more shared memory than necessary.
+- **Python WSGI.** start_response() leaked its status string when the status
+  code was not a number.
+- **Python WSGI.** After a failed start_response() call, the body of the
+  response was no longer limited to its ``Content-Length``, so extra bytes
+  went out as the start of the next response. A status above 999 is now
+  refused; ``65736`` was sent as 200.
+- **Python.** With Python before 3.13, daemon threads were not awaited at
+  exit in applications that use logging in more than one thread; the bug had
+  appeared in 1.36.0.
+- **Python and Ruby.** A response body of 4 GiB or more from a Ruby file or a
+  Python ``bytes`` object could be cut or not sent.
 - **Perl.** Every delayed or streaming response leaked the responder
   reference and grew the Perl stack.
+- **Perl.** An application that returned a file handle got no complete
+  response when the file size was zero or a multiple of 16 KiB.
+- **PHP.** A process that was in a request while Unit stopped could crash
+  after the request.
+- **Java, Python and Perl on musl, as in the Alpine images.** Worker threads
+  got a 128K stack when ``thread_stack_size`` was not set, so with
+  ``threads`` above 1 a Java request could get 500 and a Python process could
+  crash. The default stack is now as large as the soft stack limit, up to 8M.
+- **Java.** ServletInputStream.skip() read the wrong part of a body that was
+  in a file. A servlet that failed after HttpServletRequest.upgrade() left
+  the request open. A request that ended before the handler saw it could
+  crash the JVM. An exception of the WebSocket close handler was not logged
+  and stayed pending.
+- **Java.** request.getHeaderNames() could omit a header.
+  response.getHeaders() and response.getHeaderNames() also returned replaced
+  and removed headers, and getHeaders() could miss a value added later.
+- **Java.** request.getLocalPort() returned 80 for an IPv4 listener on any
+  port; it now returns the port of the listener. Check an application that
+  builds links with it.
+- **Java.** request.getRemoteHost() and request.getLocalName() cut an IPv6
+  address at the first colon, and log messages with non-ASCII characters lost
+  their end.
+- **Java.** request.login() logs only the user name, and the module no longer
+  writes the links of an application to the log (encodeURL(),
+  encodeRedirectURL(), sendRedirect()).
+- **Java.** request.login() is deprecated: the server has no login mechanism
+  and does not check the password. A warning is now logged; in 1.38 the call
+  will throw ServletException.
+- **Node.js.** write() after end() still sent its data; a short string in an
+  encoding other than UTF-8 was sent wrong or cut; end() could finish a
+  response before its queued output; ``drain`` reached only the last waiting
+  response; and a WebSocket close that the server started took 5 seconds and
+  emitted no ``close`` event.
+- **Go.** A large response could hang when the answer of the router came
+  while Write() waited for shared memory.
+- **Go.** A request with a body could stay without an answer; the application
+  has to be built again with the new package.
 - **Ruby.** An application that wrote to ``rack.errors`` or read
-  ``rack.input`` of a request from an ``at_exit`` block or the
+  ``rack.input`` of a request from an at_exit block or the
   ``on_worker_shutdown`` hook read freed memory at process exit. A debug
   build could crash when a Ruby thread allocated these streams.
 - **WebAssembly.** When the guest ended the response before it had read the
   whole request body, the module went on reading the body from released
-  buffers. The ``wasm-wasi-component`` module answered ``400`` for a request
-  header value with bytes above 127; it now gives such a value to the
-  component as bytes.
+  buffers. The ``wasm-wasi-component`` module answered 400 for a request
+  header value with bytes above 127.
+- **WebAssembly.** A request whose ``request_init_handler`` ended the
+  response was used after that.
 - **libunit.** An application with several threads could unmap or lose a
-  shared memory segment of another thread when sending a new segment failed.
-  libunit also kept both descriptors of a socket pair when the
-  ``SO_PASSCRED`` setup failed.
+  shared memory segment of another thread when sending a new segment failed,
+  or count the lost segment against the ``shm`` limit until the process
+  exited, and kept both descriptors of a socket pair when SO_PASSCRED setup
+  failed.
+- **libunit.** An application with several threads could write to freed
+  memory when it was restarted under load.
 
 .. _release-1-37-4-docker:
 
 Docker Images and Dependencies
 ==============================
 
-- The NTS PHP 8.6 images, ``php-8.6``, are based on PHP 8.6.1.
-- The ``wasm`` module builds with libunit-wasm 0.6.0.
+- **Docker images.** With more than one ``.json`` file in
+  ``/docker-entrypoint.d/``, each file replaced the whole configuration, and
+  which one stayed depended on the directory order. A warning now names the
+  file that stays.
+- The ``wasm`` module builds with libunit-wasm 0.6.0, and the NTS PHP 8.6
+  Docker images are based on PHP 8.6.1.
+
+.. _release-1-37-4-next:
+
+Announced for 1.38
+==================
+
+Nothing in this list changes in 1.37.4. It is here so that you can prepare.
+
+- The ``java-26`` Docker images will no longer be built: Java 26 is past its
+  upstream end of life. Use ``java-27``, or ``java-25`` for a long-term
+  support version. unitctl moves to https://github.com/freeunitorg/unitctl,
+  and 1.37.4 is its last release from this repository.
+
+  1.38 will match route regexes in UTF-8 mode, where ``\x80`` to ``\xff`` in
+  a pattern is a character and no longer a byte. A pattern with such an
+  escape now gets a warning when the configuration is loaded or updated.
+  Write a non-ASCII character as itself, or ``[^\x00-\x7f]+`` for any of
+  them, and check route rules that deny access.
+
+  1.38 will apply the files of /docker-entrypoint.d/ in name order. The
+  Docker entrypoint now warns when that changes the result, and when the
+  image is ``java-26``.
 
 .. _release-1-37-4-upgrade:
 
@@ -180,17 +453,42 @@ Upgrade Notes
 Some behavior changes are visible to operators and applications:
 
 - unitd exits with status 1 when it cannot create the pid file. Before, the
-  main process stayed without a working instance. Check that the pid path is
-  writable, above all in a container with a read-only root file system.
-- unitd starts one short process for each language module at startup. A
-  module that fails to load is skipped with an alert in the log, so check the
-  log if an application type is missing after the upgrade.
-- A Python ASGI application gets an error from ``send()`` or ``receive()``
-  on a request that has finished.
-- A process that the idle timer stops stays in its application until it
-  exits.
-- A ``share`` with a chain of more than 127 fallback actions gets ``500`` for
-  GET and HEAD requests, as for the other methods.
+  main process stayed and no other process started. Make the pid path
+  writable, or start unitd with ``--pid none``.
+- The mounts of a ``rootfs`` are made in a mount namespace of the
+  application. They are not visible on the host, and applications with the
+  same ``rootfs`` do not share ``/tmp`` any more. If the host refuses the
+  mount namespace, the mounts are made on the host as before, with a warning;
+  1.38 will not start such an application.
+- Each language module is loaded in its own process at startup. A module that
+  crashes or fails there is skipped with an alert, so look for it in the log
+  if an application type is missing.
+- While the idle timer stops a process, an application can have more
+  processes than ``max`` for a short time.
+- The control API refuses a number out of range in ``uidmap`` or ``gidmap``,
+  and a Python ``module`` or ``callable`` that is empty or holds a null
+  character. A stored configuration with such a value is loaded with a
+  warning. A malformed IPv4 address with a prefix in ``source`` or
+  ``destination`` is still accepted, with a warning in the log.
+- The controller refuses to delete a certificate or a JS module that the
+  stored configuration names.
+- Python ASGI: ``send()`` on a request that has finished raises an error, and
+  an HTTP ``receive()`` returns ``http.disconnect``. ``send()`` of a
+  WebSocket text that is not valid Unicode raises an exception.
+- Python WSGI: a status above 999 in ``start_response()`` is refused.
+- Java: ``request.getLocalPort()`` returns the port of the listener; it
+  returned 80 for an IPv4 listener on any port. Check an application that
+  builds links with it. ``request.login()`` logs a warning and will throw
+  ``ServletException`` in 1.38.
+- Go: build the application again with the new package to get the fix for a
+  request with a body.
+- Java, Python and Perl on musl, as in the Alpine images: the default stack
+  of a worker thread is as large as the soft stack limit, up to 8M, when
+  ``thread_stack_size`` is not set.
+- A ``share`` with a chain of more than 127 actions whose fallbacks pass to
+  the next route gets status 500 for GET and HEAD requests too.
+- The Docker entrypoint warns when ``/docker-entrypoint.d/`` has more than
+  one ``.json`` file, and names the file that stays.
 
 Review the changelog for the complete list of changes and for the exact
 wording of each entry.
