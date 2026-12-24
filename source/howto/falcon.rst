@@ -1,7 +1,7 @@
 .. include:: ../include/replace.rst
 
 .. |app| replace:: Falcon
-.. |mod| replace:: Python 3.5+
+.. |mod| replace:: Python 3
 .. |app-pip-package| replace:: falcon
 .. |app-pip-link| replace:: PIP package
 .. _app-pip-link: https://falcon.readthedocs.io/en/stable/user/install.html

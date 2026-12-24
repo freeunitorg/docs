@@ -1,5 +1,5 @@
 .. |app| replace:: Responder
-.. |mod| replace:: Python 3.6+
+.. |mod| replace:: Python 3
 .. |app-pip-package| replace:: responder
 .. |app-pip-link| replace:: PIP package
 .. _app-pip-link: https://responder.kennethreitz.org/#installing-responder

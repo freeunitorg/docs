@@ -1,5 +1,5 @@
 .. |app| replace:: Starlette
-.. |mod| replace:: Python 3.5+
+.. |mod| replace:: Python 3
 .. |app-pip-package| replace:: 'starlette[full]'
 .. |app-pip-link| replace:: PIP package
 .. _app-pip-link: https://www.starlette.io/#installation

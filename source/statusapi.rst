@@ -10,7 +10,7 @@
 Status API
 ****************
 
-Unit collects information about the loaded language models, as well as
+Unit collects information about the loaded language modules, as well as
 instance- and app-wide metrics, and makes them available via the **GET**-only
 **/status** section of the :ref:`control API <configuration-api>`:
 
@@ -31,6 +31,12 @@ instance- and app-wide metrics, and makes them available via the **GET**-only
     * - **requests**
       - Object;
         lists per-instance request statistics.
+
+    * - **access_log**
+      - Object;
+        lists access log statistics.
+        Present only if an
+        :ref:`access log <configuration-access-log>` is configured.
 
     * - **telemetry**
       - Object;
@@ -82,6 +88,11 @@ Example:
            "total": 1307
        },
 
+       "access_log": {
+           "lost": 0,
+           "path": "/var/log/unit/access.log"
+       },
+
        "telemetry": {
            "spans": {
                "exported": 1200,
@@ -94,7 +105,9 @@ Example:
                "processes": {
                    "running": 14,
                    "starting": 0,
-                   "idle": 4
+                   "unaccounted": 0,
+                   "idle": 4,
+                   "detached": 0
                },
 
                "requests": {
@@ -104,8 +117,8 @@ Example:
        }
    }
 
-The **modules** object has one member for each loaded language module.
-The member name is the module name, such as **python** or **php**.
+The **modules** object has one member for each loaded language.
+The member name is the language name, such as **python** or **php**.
 The member value is an object with the options below.
 If several versions of a module are loaded,
 the value is an array of these objects, one for each version:
@@ -258,8 +271,9 @@ currently listed in the **/config/applications**
 
     * - **requests**
       - Object;
-        similar to **/status/requests**,
-        but includes only the data for a specific app.
+        lists per-app request statistics.
+        Its only option is **active**, an integer:
+        the current active requests of the app.
 
 Example:
 
@@ -270,7 +284,9 @@ Example:
            "processes": {
                "running": 14,
                "starting": 0,
-               "idle": 4
+               "unaccounted": 0,
+               "idle": 4,
+               "detached": 0
            },
 
            "requests": {
@@ -289,15 +305,28 @@ The **processes** object exposes the following per-app metrics:
 
     * - **running**
       - Integer;
-        current running app processes.
+        current running app processes,
+        including the **idle** and **detached** ones.
 
     * - **starting**
       - Integer;
-        current starting app processes.
+        current starting app processes,
+        not yet counted in **running**.
+
+    * - **unaccounted**
+      - Integer;
+        processes of starts that ran into the start timeout.
+        Such a process may still be alive,
+        but it isn't counted in **running** or **starting**.
 
     * - **idle**
       - Integer;
         current idle app processes.
+
+    * - **detached**
+      - Integer;
+        current running app processes
+        that do detached work or a request that the router gave up on.
 
 Example:
 
@@ -306,7 +335,9 @@ Example:
    "processes": {
        "running": 14,
        "starting": 0,
-       "idle": 4
+       "unaccounted": 0,
+       "idle": 4,
+       "detached": 0
    }
 
 .. note::

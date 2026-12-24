@@ -1,5 +1,5 @@
 .. |app| replace:: Guillotina
-.. |mod| replace:: Python 3.7+
+.. |mod| replace:: Python 3
 .. |app-pip-package| replace:: guillotina
 .. |app-pip-link| replace:: PIP package
 .. _app-pip-link: https://guillotina.readthedocs.io/en/latest/training/installation.html
