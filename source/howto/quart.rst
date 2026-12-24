@@ -1,5 +1,5 @@
 .. |app| replace:: Quart
-.. |mod| replace:: Python 3.5+
+.. |mod| replace:: Python 3
 .. |app-pip-package| replace:: quart
 .. |app-pip-link| replace:: PIP package
 .. _app-pip-link: https://pgjones.gitlab.io/quart/tutorials/installation.html

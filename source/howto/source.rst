@@ -528,7 +528,7 @@ structure <source-dir>`:
        :option:`!--datarootdir`,
        :option:`!--mandir`,
        :option:`!--localstatedir`,
-       :option:`!--libstatedir`,
+       :option:`!--statedir`,
        :option:`!--runstatedir`,
        :option:`!--logdir`,
        :option:`!--tmpdir`,
@@ -551,7 +551,7 @@ structure <source-dir>`:
    * - **--includedir=INCLUDEDIR**, **--libdir=LIBDIR**
      - Directory paths for :program:`libunit` header files and libraries.
 
-       The defaults are **PREFIX/include** and **EXEC_PREFIX/lib**.
+       The defaults are **PREFIX/include** and **PREFIX/lib**.
 
    * - **--modulesdir=MODULESDIR**
      - Directory path for Unit's language :doc:`modules <modules>`.
@@ -576,7 +576,7 @@ structure <source-dir>`:
 
        The default is **PREFIX/var**.
 
-   * - **--libstatedir=LIBSTATEDIR**
+   * - **--statedir=STATEDIR**
      - .. _source-config-src-state:
 
        Directory path where Unit's runtime state (configuration, certificates,
@@ -589,7 +589,7 @@ structure <source-dir>`:
           **700** permissions.  Don't change its contents externally; use
           the config API to ensure integrity.
 
-       The default is **LOCALSTATEDIR/run/unit**.
+       The default is **LOCALSTATEDIR/lib/unit**.
 
    * - **--logdir=LOGDIR**, **--log=LOGFILE**
      - Directory path and filename for Unit's :ref:`log <troubleshooting-log>`.

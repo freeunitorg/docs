@@ -1,7 +1,7 @@
 .. include:: ../include/replace.rst
 
 .. |app| replace:: Plone
-.. |mod| replace:: Python 3.6+
+.. |mod| replace:: Python 3
 .. |app-preq| replace:: prerequisites
 .. _app-preq: https://docs.plone.org/manage/installing/requirements.html
 .. |app-link| replace:: core files

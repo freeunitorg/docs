@@ -1,5 +1,5 @@
 .. |app| replace:: Mailman
-.. |mod| replace:: Python 3.7+
+.. |mod| replace:: Python 3
 
 ###########
 Mailman Web

@@ -1,5 +1,5 @@
 .. |app| replace:: FastAPI
-.. |mod| replace:: Python 3.6+
+.. |mod| replace:: Python 3
 .. |app-pip-package| replace:: fastapi
 .. |app-pip-link| replace:: PIP package
 .. _app-pip-link: https://fastapi.tiangolo.com/tutorial/#install-fastapi

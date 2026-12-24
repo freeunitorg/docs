@@ -1,5 +1,5 @@
 .. |app| replace:: WordPress
-.. |mod| replace:: PHP 8.1+
+.. |mod| replace:: PHP
 .. |app-preq| replace:: prerequisites
 .. _app-preq: https://developer.wordpress.org/advanced-administration/before-install/
 .. |app-link| replace:: core files
@@ -14,10 +14,10 @@ using Unit:
 
 #. .. include:: ../include/howto_install_unit.rst
 
-   |app| core supports older PHP versions, but 8.1 is the lowest branch that
-   still receives security fixes; current |app| releases recommend 8.3 or
-   later.  The PHP version Unit's module was built against is what your site
-   runs on.
+   |app| core still works with PHP versions that no longer receive security
+   fixes, so choose one that |app| `recommends
+   <https://wordpress.org/about/requirements/>`__.  The PHP version Unit's
+   module was built against is what your site runs on.
 
 #. .. include:: ../include/howto_install_prereq.rst
 

@@ -33,6 +33,10 @@ They can be used with these :doc:`configuration <configuration/index>` options:
   :ref:`actions <configuration-return>`
   to enable HTTP redirects.
 
+- **if** in route step
+  :ref:`match <configuration-routes-matching>`
+  conditions.
+
 - **format** in the
   :ref:`access log <custom-log-format>`
   to customize Unit's log output.
@@ -172,6 +176,21 @@ as root:
 
    Please note that the **js_module** option
    can be a string or an array; choose the appropriate HTTP method.
+
+If the configuration has no **settings** object yet,
+as on a new installation,
+the command above fails with **Value doesn't exist**.
+Create the object together with the option instead:
+
+.. code-block:: console
+
+   # curl -X PUT -d '{"js_module": ":nxt_ph:`http <Module name to be enabled>`"}' --unix-socket :nxt_ph:`/path/to/control.unit.sock <Path to the remote control socket>` \
+         http://localhost/config/settings
+
+.. warning::
+
+   This replaces the whole **settings** object,
+   so use it only if you have no other settings.
 
 Now, the **http.route()** function can be used
 with Unit-supplied header field values:

@@ -7,7 +7,7 @@ RUN mkdir -p /www/html && echo '<html>                                      \
     </head>                                                                 \
     <body>                                                                  \
         <rapi-doc                                                           \
-                spec-url="https://raw.githubusercontent.com/nginx/unit/master/docs/unit-openapi.yaml" \
+                spec-url="https://raw.githubusercontent.com/freeunitorg/freeunit/master/docs/unit-openapi.yaml" \
                 bg-color="white"                                            \
                 font-size="large"                                           \
                 mono-font="monospace"                                       \

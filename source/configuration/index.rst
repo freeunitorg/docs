@@ -2642,7 +2642,7 @@ A **share**-based action provides the following options:
        can't be served by **share** or **index**.
 
    * - **types**
-     - :ref:`Array <configuration-share-mime>`
+     - String or :ref:`array <configuration-share-mime>`
        of
        `MIME type
        <https://www.iana.org/assignments/media-types/media-types.xhtml>`__
@@ -2805,7 +2805,7 @@ MIME filtering
 To filter the files a **share** serves
 by their
 `MIME types <https://www.iana.org/assignments/media-types/media-types.xhtml>`__,
-define a **types** array of string patterns.
+set **types** to a string pattern or an array of them.
 They work like
 :ref:`route patterns
 <configuration-routes-matching-patterns>`
@@ -3881,6 +3881,17 @@ has the following members:
        set the option to **false**
        (default).
 
+   * - **new_privs**
+     - Boolean;
+       if set to **false**,
+       the app process and its children can't gain new privileges
+       when they start another program,
+       for example, a set-user-ID one (Linux only; see
+       `PR_SET_NO_NEW_PRIVS
+       <https://man7.org/linux/man-pages/man2/prctl.2.html>`__).
+
+       The default is **true**.
+
    * - **rootfs**
      - String; pathname of the directory
        to be used as the new
@@ -4035,7 +4046,7 @@ refer to the
 .. note::
 
    To avoid confusion,
-   mind that the **namespaces/cgroups** option
+   mind that the **namespaces/cgroup** option
    controls the application's cgroup *namespace*;
    instead, the **cgroup/path** option
    specifies the cgroup where Unit puts the application.
@@ -4600,6 +4611,14 @@ you have:
         to handle requests.
 
         The default is **1**.
+
+    * - **unit_jars**
+      - String;
+        pathname of the directory with Unit's own **.jar** files.
+        With **rootfs**, it is a path inside the new root.
+
+        The default is the directory where the Java module
+        installed them or, with **rootfs**, **/**.
 
 Example:
 
@@ -5381,7 +5400,7 @@ for a single Python app:
 
 Each target is an object
 that specifies **module**
-and can also define **callable** and **prefix**
+and can also define **callable**, **factory**, and **prefix**
 just like a regular app does.
 Targets can be used by the **pass** options
 in listeners and routes
@@ -5420,7 +5439,7 @@ are shared by all targets in the app.
 .. warning::
 
    If you specify **targets**,
-   there should be no **module** or **callable**
+   there should be no **module**, **callable**, **factory**, or **prefix**
    defined at the app level.
    Moreover, you can't combine WSGI and ASGI targets
    within a single app.
@@ -5981,6 +6000,24 @@ In turn, the **http** option exposes the following settings:
 
         The default is 30.
 
+    * - **large_header_buffer_size**
+      - Size, in bytes, of each buffer for a request header
+        that doesn't fit in the first 2048 bytes.
+        A header field, or the request line, must fit in one buffer;
+        otherwise, Unit returns
+        a 431 "Request Header Fields Too Large" response.
+
+        The default is 8192 (8 KB).
+
+    * - **large_header_buffers**
+      - Maximum number of buffers
+        of **large_header_buffer_size** bytes
+        for the header of one request.
+        If the header needs more, Unit returns
+        a 431 "Request Header Fields Too Large" response.
+
+        The default is 4.
+
     * - **log_route**
       - Boolean;
         enables or disables
@@ -6128,6 +6165,34 @@ In turn, the **http** option exposes the following settings:
            file is served without any MIME filtering, so a **types**
            exclusion cannot protect it.
 
+    * - **websocket**
+      - Object;
+        sets the limits of WebSocket connections:
+
+        .. list-table::
+
+           * - **keepalive_interval**
+             - Number of seconds without data from the client
+               after which Unit sends it a ping frame;
+               0 turns the pings off.
+
+               The default is 30.
+
+           * - **max_frame_size**
+             - Maximum size of a frame from the client, in bytes,
+               including the frame header.
+               If a frame is larger, Unit closes the connection.
+
+               The default is 1048576 (1 MB).
+
+           * - **read_timeout**
+             - Maximum number of seconds to wait for data from the client.
+               If nothing arrives within this interval,
+               not even the answer to a ping,
+               Unit closes the connection.
+
+               The default is 60.
+
 The **telemetry** option exposes the following settings:
 
 .. list-table::
@@ -6144,7 +6209,8 @@ The **telemetry** option exposes the following settings:
     * - **protocol** (required)
       - Determines the protocol used to communicate with the endpoint.
 
-        Can be either *http(s)* or *grpc*
+        Can be either **http** or **grpc**.
+        For an HTTPS endpoint, also use **http**.
 
     * - **batch_size**
       - Number of spans to cache before triggering a transaction with the
@@ -6154,19 +6220,19 @@ The **telemetry** option exposes the following settings:
         (OTEL) background thread sends spans over the network to the
         collector.
 
-        If specified, it must be a positive integer.
+        If specified, it must be a positive integer,
+        65536 at most.
 
     * - **sampling_ratio**
-      - Percentage of requests to trace.
+      - Share of requests to trace, a number from 0 to 1;
+        for example, **0.1** traces 10% of requests.
 
-        This allows the user to only trace anywhere from 0% to 100% of
+        This allows the user to only trace a part of the
         requests that hit Unit. In high throughput environments this
-        percentage should be lower. This allows the user to save space in
+        share should be lower. This allows the user to save space in
         storing span data, and to collect request metrics like time to decode
         headers and whatnot without storing massive amounts of duplicate
         superfluous data.
-
-        If specified, it must be a positive floating point number.
 
 Example:
 
@@ -6521,14 +6587,15 @@ and its format:
       - Description
 
     * - **format**
-      - String;
+      - String or, for a
+        :ref:`JSON log <custom-log-format-json>`, an object;
         sets the log format.
         Besides arbitrary text,
         can contain any
         :ref:`variables <configuration-variables>`
         Unit supports.
 
-    * - **path**
+    * - **path** (required)
       - String;
         pathname of the access log file.
 
@@ -6563,6 +6630,8 @@ to define the log format:
            "format": "`${host + ': ' + uri}`"
        }
    }
+
+.. _custom-log-format-json:
 
 ===============
 JSON log format
