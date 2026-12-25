@@ -2,21 +2,21 @@
 .. |mod| replace:: Python 3
 .. |app-pip-package| replace:: Flask
 .. |app-pip-link| replace:: PIP package
-.. _app-pip-link: https://flask.palletsprojects.com/en/1.1.x/installation/#install-flask
+.. _app-pip-link: https://flask.palletsprojects.com/en/stable/installation/#install-flask
 
 #####
 Flask
 #####
 
 To run apps built with the `Flask
-<https://flask.palletsprojects.com/en/1.1.x/>`_ web framework using Unit:
+<https://flask.palletsprojects.com/en/stable/>`_ web framework using Unit:
 
 #. .. include:: ../include/howto_install_unit.rst
 
 #. .. include:: ../include/howto_install_venv.rst
 
 #. Let's try a basic version of the `quickstart app
-   <https://flask.palletsprojects.com/en/1.1.x/quickstart/>`_,
+   <https://flask.palletsprojects.com/en/stable/quickstart/>`_,
    saving it as **/path/to/app/wsgi.py**:
 
    .. code-block:: python

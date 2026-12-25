@@ -19,7 +19,7 @@ using Unit:
 
 #. Create your app directory, `install
    <https://expressjs.com/en/starter/installing.html>`_ |app|, and link
-   **unit-http**:
+   **unit-http**.  Express 5, the current version, needs Node.js 18 or later:
 
    .. code-block:: console
 
@@ -31,7 +31,7 @@ using Unit:
 
    .. code-block:: console
 
-      $ npm install express --save
+      $ npm install express
 
    Run the following command as root:
 

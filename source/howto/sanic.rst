@@ -1,5 +1,5 @@
 .. |app| replace:: Sanic
-.. |mod| replace:: Python 3.7+
+.. |mod| replace:: Python 3
 .. |app-pip-package| replace:: sanic
 .. |app-pip-link| replace:: PIP package
 .. _app-pip-link: https://sanic.dev/en/guide/getting-started.html

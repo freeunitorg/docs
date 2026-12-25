@@ -251,7 +251,8 @@ revision numbers, respectively); omit the packages you won't use.
    download the :program:`njs` code to the same parent directory
    as the Unit code.
 
-   **0.8.2** is the latest version of :program:`njs` that Unit supports.
+   Unit needs :program:`njs` **0.9.0** or later;
+   its packages are built with **1.0.2**.
    Make sure you are in the correct branch before configuring the binaries.
 
    .. code-block:: console
@@ -264,7 +265,7 @@ revision numbers, respectively); omit the packages you won't use.
 
    .. code-block:: console
 
-      $ git checkout -b 0.8.2 0.8.2
+      $ git checkout -b 1.0.2 1.0.2
 
    Next, configure and build the :program:`njs` binaries. Make sure to use the
    `--no-zlib` and `--no-libxml2` options to avoid
@@ -401,6 +402,19 @@ or support for certain features:
 
        For details of TLS configuration in Unit, see :ref:`configuration-ssl`.
 
+   * - **--zlib**, **--zstd**, **--brotli**
+     - Turn on response compression with the respective library.
+
+   * - **--otel**
+     - Turns on OpenTelemetry support; requires :program:`rustc` and
+       :program:`cargo`.
+
+   * - **--usdt**
+     - Turns on USDT probes; requires **sys/sdt.h**.
+
+   * - **--fuzz=ENGINE**
+     - Builds the fuzzing targets.  For work on Unit itself.
+
    * - **--tests**
      - Builds Unit's C test programs, such as :file:`build/tests`.  It
        does not change :program:`unitd`, **libunit.a**, or the language
@@ -440,6 +454,10 @@ PCRE2.  Two additional options alter this behavior:
 
    * - **--no-pcre2**
      - Ignores PCRE2; the older PCRE 8.x library is used instead.
+
+   * - **--regex-jit**
+     - Tries the PCRE2 JIT compiler and uses the interpreter
+       where it fails.  Off by default.
 
 .. _source-config-src-njs:
 
@@ -510,7 +528,7 @@ structure <source-dir>`:
        :option:`!--datarootdir`,
        :option:`!--mandir`,
        :option:`!--localstatedir`,
-       :option:`!--libstatedir`,
+       :option:`!--statedir`,
        :option:`!--runstatedir`,
        :option:`!--logdir`,
        :option:`!--tmpdir`,
@@ -533,7 +551,7 @@ structure <source-dir>`:
    * - **--includedir=INCLUDEDIR**, **--libdir=LIBDIR**
      - Directory paths for :program:`libunit` header files and libraries.
 
-       The defaults are **PREFIX/include** and **EXEC_PREFIX/lib**.
+       The defaults are **PREFIX/include** and **PREFIX/lib**.
 
    * - **--modulesdir=MODULESDIR**
      - Directory path for Unit's language :doc:`modules <modules>`.
@@ -546,13 +564,19 @@ structure <source-dir>`:
 
        The defaults are **PREFIX/share** and **DATAROOTDIR/man**.
 
+   * - **--pkgconfigdir=PKGCONFIGDIR**
+     - Directory path for the :program:`pkg-config` file of
+       :program:`libunit`.
+
+       The default is **DATAROOTDIR/pkgconfig**.
+
    * - **--localstatedir=LOCALSTATEDIR**
      - Directory path where Unit stores its runtime state, PID file,
        control socket, and logs.
 
        The default is **PREFIX/var**.
 
-   * - **--libstatedir=LIBSTATEDIR**
+   * - **--statedir=STATEDIR**
      - .. _source-config-src-state:
 
        Directory path where Unit's runtime state (configuration, certificates,
@@ -565,7 +589,7 @@ structure <source-dir>`:
           **700** permissions.  Don't change its contents externally; use
           the config API to ensure integrity.
 
-       The default is **LOCALSTATEDIR/run/unit**.
+       The default is **LOCALSTATEDIR/lib/unit**.
 
    * - **--logdir=LOGDIR**, **--log=LOGFILE**
      - Directory path and filename for Unit's :ref:`log <troubleshooting-log>`.
@@ -752,7 +776,11 @@ and place module-specific instructions in the **Makefile**.
          * - **--repo=directory**
            - URL path for the remote Maven repository.
 
-             The default is **http://central.maven.org/maven2/**.
+             The default is **https://repo1.maven.org/maven2/**.
+
+         * - **--sha512=command**
+           - Command that checks the SHA-512 sums of the downloaded
+             **.jar** files.
 
          * - **--module=basename**
            - Resulting module's name (**<basename>.unit.so**), also used

@@ -1,5 +1,5 @@
 .. |app| replace:: Datasette
-.. |mod| replace:: Python 3.6+
+.. |mod| replace:: Python 3
 .. |app-pip-package| replace:: datasette
 .. |app-pip-link| replace:: PIP package
 .. _app-pip-link: https://docs.datasette.io/en/stable/installation.html#using-pip

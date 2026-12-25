@@ -10,7 +10,7 @@
 Status API
 ****************
 
-Unit collects information about the loaded language models, as well as
+Unit collects information about the loaded language modules, as well as
 instance- and app-wide metrics, and makes them available via the **GET**-only
 **/status** section of the :ref:`control API <configuration-api>`.
 The same numbers are available
@@ -41,8 +41,8 @@ The **/status** section has the following options:
     * - **access_log**
       - Object;
         lists access log statistics.
-        Present only if an :ref:`access log <configuration-access-log>`
-        is configured.
+        Present only if an
+        :ref:`access log <configuration-access-log>` is configured.
 
         *(since 1.37.1)*
 
@@ -98,7 +98,7 @@ Example:
 
        "access_log": {
            "lost": 0,
-           "path": "/var/log/access.log"
+           "path": "/var/log/unit/access.log"
        },
 
        "telemetry": {
@@ -125,8 +125,8 @@ Example:
        }
    }
 
-The **modules** object has one member for each loaded language module.
-The member name is the module name, such as **python** or **php**.
+The **modules** object has one member for each loaded language.
+The member name is the language name, such as **python** or **php**.
 The member value is an object with the options below.
 If several versions of a module are loaded,
 the value is an array of these objects, one for each version:
@@ -231,7 +231,7 @@ Example:
 
    "access_log": {
        "lost": 0,
-       "path": "/var/log/access.log"
+       "path": "/var/log/unit/access.log"
    }
 
 The **telemetry** object reports the health of the OpenTelemetry span
@@ -307,8 +307,9 @@ currently listed in the **/config/applications**
 
     * - **requests**
       - Object;
-        similar to **/status/requests**,
-        but includes only the data for a specific app.
+        lists per-app request statistics.
+        Its only option is **active**, an integer:
+        the current active requests of the app.
 
 Example:
 
@@ -341,11 +342,12 @@ The **processes** object exposes the following per-app metrics:
     * - **running**
       - Integer;
         current running app processes,
-        including the idle and the detached ones.
+        including the **idle** and **detached** ones.
 
     * - **starting**
       - Integer;
-        current starting app processes.
+        current starting app processes,
+        not yet counted in **running**.
 
     * - **unaccounted**
       - Integer;
@@ -367,7 +369,9 @@ The **processes** object exposes the following per-app metrics:
       - Integer;
         processes that have sent their response
         but still work on the request,
-        for example after **fastcgi_finish_request()** in PHP.
+        for example after **fastcgi_finish_request()** in PHP,
+        and processes with a request
+        that the router gave up on.
         They are included in **running**, but not in **idle**.
 
         *(since 1.37.0)*

@@ -12,19 +12,18 @@ Control API
 Unit's configuration is JSON-based,
 accessible via a RESTful control API,
 and entirely manageable over HTTP.
-The control API provides a root object
-(**/**)
-that comprises five primary options:
+The control API has the following sections:
 
 .. list-table::
    :header-rows: 1
 
-   * - Object
+   * - Section
      - Description
 
    * - **/certificates**
      - Responsible for SSL/TLS
-       :doc:`certificate management <certificates>`.
+       :doc:`certificate management <certificates>`;
+       available if Unit is built with TLS support.
 
    * - **/config**
      - Used for general
@@ -40,9 +39,17 @@ that comprises five primary options:
 
        *(since 1.38.0)*
 
+   * - **/js_modules**
+     - Stores
+       :doc:`JavaScript modules <scripting>`;
+       available if Unit is built with :program:`njs` support.
+
    * - **/status**
      - Queried for
        :doc:`usage statistics <statusapi>`.
+
+A **GET** request to the root (**/**)
+returns all sections except **/control** as a single object.
 
 
 .. _configuration-socket:
@@ -65,6 +72,12 @@ For instance, Visual Studio Code users
 may benefit from this
 `third-party extension
 <https://marketplace.visualstudio.com/items?itemName=Stanislav.vscode-nginx-unit>`__.
+
+The control socket answers one request per connection:
+each response has a **Connection: close** header field,
+and Unit closes the connection after it.
+A client that keeps its connection open
+must open a new one for each request.
 
 .. nxt_details:: No configuration files used
    :hash: no-config-files
@@ -94,7 +107,7 @@ may benefit from this
      In a configuration file hierarchy,
      it's easy to lose track and misconfigure something.
      With the control API,
-     the entire configuration is a single, organized, and navigatable entity.
+     the entire configuration is a single, organized, and navigable entity.
 
 .. nxt_details:: Replicating Unit states
    :hash: conf-replication
@@ -122,8 +135,8 @@ may benefit from this
 
       $ unitd -h
 
-            --state DIRECTORY    set state directory name
-                                 default: ":nxt_ph:`/path/to/reference/unit/state <The value we're looking for>`"
+            --statedir DIRECTORY  set state directory name
+                                  default: ":nxt_ph:`/path/to/reference/unit/state <The value we're looking for>`"
 
    Double-check that the state location isn't overridden at startup:
 
@@ -131,7 +144,7 @@ may benefit from this
 
       $ ps ax | grep unitd
             ...
-            unit: main v|version| [unitd --state :nxt_ph:`/runtime/path/to/reference/unit/state <The runtime value overrides the default>` ... ]
+            unit: main v|version| [unitd --statedir :nxt_ph:`/runtime/path/to/reference/unit/state <The runtime value overrides the default>` ... ]
 
    Repeat these commands on the second machine
    to see where the target instance stores its state.
@@ -160,7 +173,7 @@ may benefit from this
       # systemctl restart unit
 
    If you run your Unit instances manually,
-   **--state** can be used to set the state directory at
+   **--statedir** can be used to set the state directory at
    :ref:`startup <source-startup>`.
 
    After restart,
@@ -178,7 +191,7 @@ OpenAPI specification
    to Unit's control API,
    download the
    `OpenAPI specification
-   <https://raw.githubusercontent.com/nginx/unit/master/docs/unit-openapi.yaml>`__
+   <https://raw.githubusercontent.com/freeunitorg/freeunit/master/docs/unit-openapi.yaml>`__
    or try the interactive Docker
    :download:`version <downloads/unit-openapi.Dockerfile>`.
    First, build the image
@@ -328,7 +341,7 @@ elements.
    <https://jpmens.net/2016/03/05/a-shell-command-to-create-json-jo/>`__ may
    come in handy.
 
-The API supports the following HTTP methods:
+The **/config** section supports the following HTTP methods:
 
 .. list-table::
    :header-rows: 1
@@ -354,6 +367,11 @@ The API supports the following HTTP methods:
      - Deletes the entity at the request URI
        and returns a status message
        in the HTTP response body.
+
+Other sections accept fewer methods:
+**/certificates** and **/js_modules** accept
+**GET**, **PUT**, and **DELETE**;
+**/status** and **/control** accept only **GET**.
 
 Before a change,
 Unit compares the new configuration with the running one:
@@ -388,6 +406,11 @@ However, the first command replaces the *entire* listener,
 dropping any other options you could have configured,
 whereas the second one replaces only the **pass** value
 and leaves other options intact.
+
+Unit doesn't create the missing parents of a URI:
+to set **/config/applications/blogs/path**,
+create the **blogs** application first.
+Otherwise, Unit responds with a 404 status code.
 
 .. _conf-examples:
 
@@ -607,7 +630,14 @@ such as a route still referenced by a listener:
 
         {
             "error": "Invalid configuration.",
-            "detail": "Request \"pass\" points to invalid location \"routes\"."
+            "detail": "Request \"pass\" points to invalid location \"routes\".",
+            "location": {
+                "path": "/listeners/*:8400/pass"
+            }
         }
+
+Here, **path** is a
+`JSON Pointer <https://datatracker.ietf.org/doc/html/rfc6901>`__
+to the invalid value within **/config**.
 
 

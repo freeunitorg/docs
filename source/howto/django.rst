@@ -109,7 +109,7 @@ using Unit:
 
          .. note::
 
-            ASGI requires Python 3.5+ and Django 3.0+.
+            ASGI requires Django 3.0+.
 
          .. code-block:: json
 

@@ -1,7 +1,7 @@
 .. include:: ../include/replace.rst
 
 .. |app| replace:: Zope
-.. |mod| replace:: Python 3.6+
+.. |mod| replace:: Python 3
 .. |app-link| replace:: core files
 .. _app-link: https://zope.readthedocs.io/en/latest/INSTALL.html
 
