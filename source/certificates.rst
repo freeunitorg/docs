@@ -424,10 +424,20 @@ lego sets ``LEGO_HOOK_CERT_PATH``, ``LEGO_HOOK_CERT_KEY_PATH`` and
 ``LEGO_HOOK_CERT_NAME`` for the hook. ``LEGO_HOOK_CERT_NAME`` is the
 first **--domains** value, so the Unit certificate must use that name.
 For a wildcard certificate, use **--dns** *<provider>* instead of
-**--http**. Unit then needs no challenge route.
+**--http**. Unit then needs no challenge route. If the first domain is
+**\*.example.org**, the certificate has that name in Unit, but lego writes the
+files as :file:`_.example.org.crt` and :file:`_.example.org.key`. To choose
+between manual and automatic checks over DNS, see
+:ref:`howto-certbot-wildcard`.
 
 lego has no timer of its own. A systemd timer that runs **lego run**
-once a day is enough, because a run with nothing due changes nothing:
+once a day is enough, because a run with nothing due changes nothing.
+
+A deploy hook runs only once for each new certificate. If it fails, for
+example because Unit is down, the next **run** finds nothing due and does
+not run the hook again. Unit then keeps the old certificate until it
+expires. The service below therefore uploads the bundle after every run,
+and needs no **--deploy-hook**:
 
 .. code-block:: ini
 
@@ -437,10 +447,13 @@ once a day is enough, because a run with nothing due changes nothing:
 
    [Service]
    Type=oneshot
+   Environment=CERT_FULLCHAIN=/var/lib/lego/certificates/example.org.crt
+   Environment=CERT_KEY=/var/lib/lego/certificates/example.org.key
+   Environment=UNIT_CERT_NAME=example.org
    ExecStart=/usr/bin/lego run --email ops@example.org --accept-tos \
        --path /var/lib/lego --domains example.org \
-       --http --http.webroot /var/lib/unit-acme \
-       --no-random-sleep --deploy-hook /usr/local/sbin/lego-freeunit
+       --http --http.webroot /var/lib/unit-acme --no-random-sleep
+   ExecStartPost=/usr/local/sbin/freeunit-deploy-hook
 
 .. code-block:: ini
 
@@ -460,14 +473,8 @@ once a day is enough, because a run with nothing due changes nothing:
 
    # systemctl enable --now lego-renew.timer
 
-With cron instead of systemd:
-
-.. code-block:: console
-
-   17 3 * * * root /usr/bin/lego run --email ops@example.org --accept-tos \
-       --path /var/lib/lego --domains example.org --http \
-       --http.webroot /var/lib/unit-acme --no-random-sleep \
-       --deploy-hook /usr/local/sbin/lego-freeunit
+With cron instead of systemd, put the same **lego run** command and the
+upload into a script, and run the script once a day.
 
 certbot
 *******
@@ -503,6 +510,19 @@ Alpine uses, has no user field:
 
 In a system crontab such as :file:`/etc/crontab`, add the user field
 **root** after the time fields.
+
+:program:`certbot renew` exits ``0`` even when the hook fails, and it
+does not run the hook again for the same certificate. To upload the bundle
+after every run of :file:`certbot.timer`, add a drop-in file, with one
+**ExecStartPost** line for each certificate, and run
+:command:`systemctl daemon-reload`:
+
+.. code-block:: ini
+
+   # /etc/systemd/system/certbot.service.d/freeunit.conf
+   [Service]
+   ExecStartPost=/usr/bin/env RENEWED_LINEAGE=/etc/letsencrypt/live/example.org \
+       /usr/local/sbin/freeunit-deploy-hook
 
 Run :program:`certbot renew` at least daily. Run it every few hours for
 short-lived certificates. Certbot renews only the certificates that are
