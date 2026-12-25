@@ -17,6 +17,8 @@ experience with Unit.
    source
    ansible
    integration
+   migrate-nginx-fpm
+   migration-checklist
    certbot
    Language Modules <modules>
    samples
@@ -34,6 +36,12 @@ experience with Unit.
   deployment.
 
 - :doc:`integration`: Front or secure Unit with NGINX.
+
+- :doc:`migrate-nginx-fpm`: Move a PHP or Drupal site from nginx and PHP-FPM
+  to FreeUnit.
+
+- :doc:`migration-checklist`: Steps before, during and after a migration to
+  FreeUnit, with a rollback.
 
 - :doc:`certbot`: Use EFF's Certbot with Unit to simplify certificate
   manipulation.

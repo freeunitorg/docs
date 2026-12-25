@@ -19,10 +19,13 @@ This guide covers two audiences:
 
 .. note::
  FreeUnit is ABI-compatible with previous Unit builds.
- Functionally nothing changes — only the **package name**
- (``unit``/``nginx-unit`` → ``freeunit``) and the **upstream source URL**
+ It keeps the configuration format and the control API.
+ The **package name** changes
+ (``unit``/``nginx-unit`` → ``freeunit``),
+ and so does the **upstream source URL**
  (``github.com/nginx/unit`` → ``github.com/freeunitorg/freeunit``).
- ``config.json``, runtime paths, CLI flags, and the control API stay as-is.
+ Some defaults, value checks and paths changed.
+ Read :ref:`migration-behaviour-changes` before you upgrade.
 
 .. warning::
  **FreeUnit has no APT or YUM package repository yet.**
@@ -650,10 +653,12 @@ Steps
  .. code-block:: console
 
   $ docker run --rm ghcr.io/freeunitorg/freeunit:latest-minimal unitd --version
-  freeunit/X.Y.Z   # Example format; actual version may differ
+  unit version: X.Y.Z
 
  .. note::
-  The ``freeunit/`` prefix confirms the community fork.
+  The first line shows the version.
+  1.35.0 is the last NGINX Unit release.
+  Version 1.35.1 and later are FreeUnit releases.
 
 #. **Deploy**
 
@@ -788,7 +793,134 @@ Build and Install FreeUnit
  .. code-block:: console
 
   $ unitd --version
-  freeunit/X.Y.Z
+  unit version: X.Y.Z
+
+.. _migration-behaviour-changes:
+
+*********************************
+What is different from NGINX Unit
+*********************************
+
+FreeUnit keeps the configuration format and the control API of NGINX Unit.
+1.35.0 is the last NGINX Unit release.
+FreeUnit releases start at 1.35.1.
+This section lists what changed since then.
+Use the :doc:`howto/migration-checklist` for the steps of the upgrade.
+
+=======
+Options
+=======
+
+No configuration option of NGINX Unit 1.32.1, 1.34.2 or 1.35.0
+was removed or renamed in FreeUnit up to 1.37.3.
+This comparison covers option names only.
+Some value checks are stricter: see the table below.
+
+FreeUnit does not ignore an unknown option.
+It refuses the configuration with 400 and names the option,
+for example:
+
+.. code-block:: none
+
+ Unknown parameter "listners".
+
+These options are new since NGINX Unit 1.35.0:
+
+- **limits.start_timeout** in an application
+- **body_min_rate** and **send_min_rate** in **settings.http**
+- **execution_timeout** in a WebAssembly component application
+
+=================================
+Changes in behaviour and defaults
+=================================
+
+.. list-table::
+ :header-rows: 1
+
+ * - Since
+   - Change
+ * - 1.35.4
+   - The default **idle_timeout** in **settings.http** is 30 seconds.
+     It was 180 seconds.
+     To keep the old value, set it in your configuration.
+ * - 1.36.0
+   - The Debian packages are named ``freeunit*``
+     and replace the ``unit`` packages.
+     The binary is ``/usr/sbin/freeunitd``.
+     The control socket is ``control.freeunit.sock``.
+     The state directory is ``/var/lib/freeunit``.
+     The log is ``/var/log/freeunit.log``.
+     The service has a new name.
+ * - 1.36.0
+   - The unix control socket accepts only root
+     and the user that **unitd** runs as.
+     From 1.37.0, it also accepts the user of **--control-user**
+     and members of the group of **--control-group**.
+ * - 1.36.0
+   - The default OpenTelemetry service name is "FreeUnit".
+     It was "NGINX Unit".
+ * - 1.37.0
+   - On Linux, the default **listen_threads** is at most
+     the cgroup v2 CPU limit of **unitd**.
+ * - 1.37.0
+   - **limits.timeout** also bounds the time
+     that a request waits for an application process.
+ * - 1.37.0
+   - A server with no compression configured answers 406
+     to a request whose **Accept-Encoding** refuses identity.
+ * - 1.37.0
+   - A certificate bundle whose private key does not belong
+     to its first certificate is refused at upload.
+ * - 1.37.0
+   - **unitctl** reads JSON only.
+     It no longer reads JSON5, hjson or YAML.
+ * - 1.37.0
+   - The GnuTLS, CyaSSL and PolarSSL build options are removed.
+ * - 1.37.1
+   - Size options must not be negative.
+     A stored configuration with a negative size still loads,
+     with a warning.
+ * - 1.37.1
+   - The control API answers a configuration **PUT**
+     after the configuration is on disk.
+     If the store fails, the answer is 500.
+ * - 1.37.1
+   - The PHP images set **session.upload_progress.enabled** to 0.
+     The ``node-20`` image is no longer built.
+ * - 1.37.1
+   - For PHP, several **Cookie** lines of one request
+     are joined with ``"; "``.
+ * - 1.37.2
+   - **response_headers** refuses **Content-Length**
+     in any letter case, and **Transfer-Encoding**.
+     A stored configuration with them still loads, with a warning.
+ * - 1.37.2
+   - With compression on, responses of unknown length are compressed.
+     A **compression** object without **compressors** is refused.
+     A stored configuration with it still loads, with a warning.
+ * - 1.37.3
+   - In **rewrite** and **pass**, the value of a variable is used as data.
+     It is not decoded a second time.
+
+==================
+Before you upgrade
+==================
+
+When **unitd** starts, it checks the stored configuration again.
+If the new version refuses it,
+**unitd** logs ``the previous configuration is invalid``
+and starts with no configuration.
+The rows above that say "still loads, with a warning" are the exceptions.
+Correct those values too: the control API refuses updates until you do.
+
+So check your configuration with the new version first.
+Save it with **GET /config**.
+Upload it to a throwaway FreeUnit of the new version,
+as in :ref:`howto-migrate-nginx-fpm-check`.
+Correct each error that it reports.
+
+The Docker images keep the NGINX Unit paths:
+``/var/run/control.unit.sock``, ``/var/lib/unit`` and ``/var/log/unit.log``.
 
 .. _migration-runtime-compatibility:
 
@@ -796,22 +928,30 @@ Build and Install FreeUnit
 Runtime Compatibility
 *********************
 
-FreeUnit preserves full compatibility with previous Unit builds:
+The runtime paths depend on how you install FreeUnit.
 
 .. list-table::
+ :header-rows: 1
 
+ * -
+   - Debian packages, 1.36.0 and later
+   - Docker images
+ * - Binary
+   - ``/usr/sbin/freeunitd``
+   - ``unitd``
  * - Control socket
-   - ``/run/unit/control.sock`` (unchanged)
+   - ``control.freeunit.sock``
+   - ``/var/run/control.unit.sock``
  * - Log file
-   - ``/var/log/unit/unit.log`` (unchanged)
- * - Configuration path
-   - ``/etc/unit/config.json`` (unchanged)
+   - ``/var/log/freeunit.log``
+   - ``/var/log/unit.log``, a link to standard error
  * - State directory
-   - ``/var/lib/unit/`` (unchanged)
- * - User/group defaults
-   - ``unit:unit`` or distribution default (unchanged)
- * - Systemd service name
-   - ``unit.service`` (unchanged)
+   - ``/var/lib/freeunit``
+   - ``/var/lib/unit``
+
+For a source build or a community package,
+run ``unitd --help``.
+It prints the default paths of your build.
 
 .. _migration-troubleshooting:
 
@@ -866,11 +1006,17 @@ Troubleshooting FreeUnit
      # rpm -qa | grep unit-php  # RHEL/Fedora (Remi packages)
      # ./configure --help | grep php  # Source build check
 
- #. Check module loading:
+ #. Check which modules FreeUnit loaded:
 
     .. code-block:: console
 
-     # unitd --test-config /etc/unit/config.json
+     # curl --unix-socket /path/to/control.unit.sock http://localhost/status/modules
+
+    The log also has a ``module:`` line for each module
+    that FreeUnit found at start.
+    ``unitd`` has no option that checks a configuration file.
+    To check a configuration, upload it to a throwaway FreeUnit,
+    as in :ref:`howto-migrate-nginx-fpm-check`.
 
  #. Restart FreeUnit to reload modules:
 
@@ -915,7 +1061,10 @@ If you need to revert to the previous setup:
 
    .. code-block:: docker
 
-    FROM ghcr.io/freeunitorg/freeunit:1.35.0-php8.4   # Previous pinned version; replace variant to match your image
+    FROM ghcr.io/freeunitorg/freeunit:X.Y.Z-php-8.4   # The version you ran before; keep your variant
+
+   FreeUnit releases start at 1.35.1.
+   To go back to NGINX Unit, use the image that you used before.
 
    Then redeploy:
 
@@ -987,8 +1136,11 @@ FAQ
 
 **Q: Will my config.json break after migrating to FreeUnit?**
 
-No. FreeUnit maintains 100% compatibility with previous Unit builds.
-Your ``config.json`` works as-is.
+Usually not. No option was removed or renamed.
+Some value checks are stricter,
+and **unitd** does not load a stored configuration that the new version refuses.
+Check your configuration with the new version before you upgrade.
+See :ref:`migration-behaviour-changes`.
 
 **Q: Can I mix FreeUnit core with Remi's PHP modules?**
 
@@ -1003,9 +1155,11 @@ Check the version string:
 .. code-block:: console
 
  $ unitd --version
- freeunit/X.Y.Z   # Example format; actual version may differ
+ unit version: X.Y.Z
 
-The ``freeunit/`` prefix confirms the community fork.
+The first line shows the version.
+1.35.0 is the last NGINX Unit release.
+Version 1.35.1 and later are FreeUnit releases.
 
 **Q: What if I need PHP 8.2 or older?**
 
@@ -1018,9 +1172,10 @@ For older PHP versions, consider:
 
 **Q: Is there a migration script for FreeUnit?**
 
-A helper script is planned for a future release.
-
-Until then, follow the manual steps above — they take <5 minutes.
+Not yet. A converter and a check tool are planned in
+`freeunit-exp #179 <https://github.com/freeunitorg/freeunit-exp/issues/179>`__.
+Until then, follow the manual steps above
+and the :doc:`howto/migration-checklist`.
 
 **Q: Where is the GPG key for FreeUnit package verification?**
 
@@ -1041,5 +1196,7 @@ https://github.com/freeunitorg/freeunit/commits/main
 .. seealso::
 
  - :doc:`installation` — Install FreeUnit from scratch
+ - :doc:`howto/migration-checklist` — Steps before, during and after the move
+ - :doc:`howto/migrate-nginx-fpm` — Migrate from nginx and PHP-FPM
  - :doc:`configuration` — Application configuration reference
  - :ref:`community` — Get help from the FreeUnit community
