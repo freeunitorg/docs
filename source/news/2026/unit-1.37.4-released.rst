@@ -27,11 +27,11 @@ control API, and the PHP modules on Alpine Linux. There are fixes for the
 Python, Perl, PHP, Java, Node.js, Go, Ruby and WebAssembly modules and for
 libunit.
 
-Two things can change how a working setup behaves: the mounts of a
+Some changes can affect a working setup. Among them: the mounts of a
 ``rootfs`` are now made in a mount namespace of the application, and unitd
-exits when it cannot create the pid file. Go applications must be
-built again with the new Go package. Read :ref:`release-1-37-4-upgrade`
-before you upgrade.
+exits when it cannot create the pid file. Go applications must be built
+again with the new Go package. Read all of
+:ref:`release-1-37-4-upgrade` before you upgrade.
 
 .. _release-1-37-4-options:
 
@@ -87,7 +87,8 @@ way. Read this section before you upgrade if you use ``rootfs``.
   the application does not see what the host mounts in the rootfs later.
 - If the host refuses unshare(CLONE_NEWNS), the mounts of a ``rootfs`` are
   made on the host as before, with a warning. This is deprecated, and 1.38
-  will not start such an application.
+  will not start such an application. With ``"mount": true`` in
+  ``namespaces``, a refused namespace fails the start, as before.
 - After a restart, a new application process with a ``rootfs`` could get or
   lose the /tmp of the old one, and a restart could answer 503.
 - If the host refuses a mount namespace, a restart of an application with a
@@ -446,7 +447,8 @@ Docker Images and Dependencies
 Announced for 1.38
 ==================
 
-Nothing in this list changes in 1.37.4. It is here so that you can prepare.
+1.37.4 does not make these changes yet. For several of them it logs a
+warning, so that you can prepare.
 
 - The ``java-26`` Docker images will no longer be built: Java 26 is past its
   upstream end of life. Use ``java-27``, or ``java-25`` for a long-term
@@ -480,8 +482,10 @@ Some behavior changes are visible to operators and applications:
 - The mounts of a ``rootfs`` are made in a mount namespace of the
   application. They are not visible on the host, and applications with the
   same ``rootfs`` do not share ``/tmp`` any more. If the host refuses the
-  mount namespace, the mounts are made on the host as before, with a warning;
-  1.38 will not start such an application.
+  mount namespace and ``namespaces`` has no ``"mount": true``, the mounts are
+  made on the host as before, with a warning; 1.38 will not start such an
+  application. With ``"mount": true``, a refused namespace fails the start,
+  as before.
 - Each language module is loaded in its own process at startup. A module that
   crashes or fails there is skipped with an alert, so look for it in the log
   if an application type is missing.
