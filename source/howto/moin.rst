@@ -144,7 +144,7 @@ To run the `MoinMoin <https://moinmo.in/MoinMoinWiki>`_ wiki engine using Unit:
                   "type": "python 2",
                   "path": [
                       ":nxt_ph:`/path/to/app/wsgi/module/ <Path where the WSGI module was stored at Step 4>`",
-                      ":nxt_ph:`/path/to/app/ <Path where the MoinMoin directory was extracted at Step 3>`",
+                      ":nxt_ph:`/path/to/app/ <Path where the MoinMoin directory was extracted at Step 3>`"
                   ],
 
                   "module": ":nxt_hint:`moin <WSGI file basename>`"

@@ -366,13 +366,13 @@ platform using Unit:
 #. .. include:: ../include/howto_upload_config.rst
 
 #. Adjust Unit's **max_body_size** :ref:`option <configuration-stngs>` to
-   avoid potential issues with large file uploads, for example, runnig the
+   avoid potential issues with large file uploads, for example, running the
    following command as root to set 10G limit:
 
    .. code-block:: console
 
-      # curl -X PUT -d '{"http":{"max_body_size": 10737418240}}' --unix-socket \
-             :nxt_ph:`/path/to/control.unit.sock <Path to Unit's control socket in your installation>` :nxt_hint:`http://localhost/config/settings <Path to the 'config/settings' section in Unit's control API>`
+      # curl -X PUT -d '10737418240' --unix-socket \
+             :nxt_ph:`/path/to/control.unit.sock <Path to Unit's control socket in your installation>` :nxt_hint:`http://localhost/config/settings/http/max_body_size <Path to the option in Unit's control API; the other settings stay as they are>`
 
    After a successful update, browse to http://localhost and `set up
    <https://docs.nextcloud.com/server/latest/admin_manual/installation/installation_wizard.html>`_

@@ -150,7 +150,9 @@ as **GET**-table JSON using **/certificates**:
 
                            "country": "US",
                            "state_or_province": "CA",
-                           "organization": "Acme, Inc."
+                           "locality": "San Francisco",
+                           "organization": "Acme, Inc.",
+                           "department": "Web Team"
                        },
 
                        "issuer": {

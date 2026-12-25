@@ -50,8 +50,9 @@ or
 
 .. warning::
 
-   Unit 1.32.0 and later require
-   `njs 0.8.2 <https://nginx.org/en/docs/njs/changes.html>`__.
+   Unit 1.35.0 and later require
+   `njs 0.9.0 <https://nginx.org/en/docs/njs/changes.html>`__
+   or later.
 
 Some request properties
 are exposed as :program:`njs` objects or scalars:
@@ -164,7 +165,7 @@ as root:
 
 .. code-block:: console
 
-   # curl -X PUT -d '":nxt_ph:`http <Module name to be enabled>`"' :nxt_ph:`/path/to/control.unit.sock <Path to the remote control socket>` \
+   # curl -X PUT -d '":nxt_ph:`http <Module name to be enabled>`"' --unix-socket :nxt_ph:`/path/to/control.unit.sock <Path to the remote control socket>` \
          http://localhost/config/settings/js_module
 
 .. note::

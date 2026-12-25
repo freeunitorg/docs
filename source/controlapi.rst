@@ -94,7 +94,7 @@ must open a new one for each request.
      In a configuration file hierarchy,
      it's easy to lose track and misconfigure something.
      With the control API,
-     the entire configuration is a single, organized, and navigatable entity.
+     the entire configuration is a single, organized, and navigable entity.
 
 .. nxt_details:: Replicating Unit states
    :hash: conf-replication
@@ -122,8 +122,8 @@ must open a new one for each request.
 
       $ unitd -h
 
-            --state DIRECTORY    set state directory name
-                                 default: ":nxt_ph:`/path/to/reference/unit/state <The value we're looking for>`"
+            --statedir DIRECTORY  set state directory name
+                                  default: ":nxt_ph:`/path/to/reference/unit/state <The value we're looking for>`"
 
    Double-check that the state location isn't overridden at startup:
 
@@ -131,7 +131,7 @@ must open a new one for each request.
 
       $ ps ax | grep unitd
             ...
-            unit: main v|version| [unitd --state :nxt_ph:`/runtime/path/to/reference/unit/state <The runtime value overrides the default>` ... ]
+            unit: main v|version| [unitd --statedir :nxt_ph:`/runtime/path/to/reference/unit/state <The runtime value overrides the default>` ... ]
 
    Repeat these commands on the second machine
    to see where the target instance stores its state.
@@ -160,7 +160,7 @@ must open a new one for each request.
       # systemctl restart unit
 
    If you run your Unit instances manually,
-   **--state** can be used to set the state directory at
+   **--statedir** can be used to set the state directory at
    :ref:`startup <source-startup>`.
 
    After restart,

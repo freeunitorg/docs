@@ -31,7 +31,7 @@ To run `Atlassian Jira <https://www.atlassian.com/software/jira>`_ using Unit:
 
    .. code-block:: console
 
-      $ tar xzf atlassian-jira-core-8.19.1.tar.gz --strip-components 1
+      $ tar xzf atlassian-jira-software-8.19.1.tar.gz --strip-components 1
 
 #. Download |app|'s third-party dependencies to the **lib** subdirectory:
 
@@ -69,15 +69,15 @@ To run `Atlassian Jira <https://www.atlassian.com/software/jira>`_ using Unit:
 
    .. code-block:: console
 
-      $ curl https://repo1.maven.org/maven2/org/eclipse/jetty/jetty-jndi/11.0.6/jetty-jndi-10.0.6.jar -O -C -
+      $ curl https://repo1.maven.org/maven2/org/eclipse/jetty/jetty-jndi/10.0.6/jetty-jndi-10.0.6.jar -O -C -
 
    .. code-block:: console
 
-      $ curl https://repo1.maven.org/maven2/org/eclipse/jetty/jetty-plus/11.0.6/jetty-plus-10.0.6.jar -O -C -
+      $ curl https://repo1.maven.org/maven2/org/eclipse/jetty/jetty-plus/10.0.6/jetty-plus-10.0.6.jar -O -C -
 
    .. code-block:: console
 
-      $ curl https://repo1.maven.org/maven2/org/eclipse/jetty/jetty-util/11.0.6/jetty-util-10.0.6.jar -O -C -
+      $ curl https://repo1.maven.org/maven2/org/eclipse/jetty/jetty-util/10.0.6/jetty-util-10.0.6.jar -O -C -
 
    Later, these **.jar** files will be listed in the **classpath**
    option of the Unit configuration.
@@ -153,7 +153,7 @@ To run `Atlassian Jira <https://www.atlassian.com/software/jira>`_ using Unit:
 #. .. include:: ../include/howto_upload_config.rst
 
    After a successful update, |app| should be available on the listener's IP
-   address and port.  Browse to http://localhost/jira to continue the setup in
+   address and port.  Browse to http://localhost/ to continue the setup in
    your browser:
 
    .. image:: ../images/jira.png

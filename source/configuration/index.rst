@@ -4841,7 +4841,7 @@ Example:
 
 .. note::
 
-   For Perl-based examples of Perl,
+   For Perl-based examples,
    see our
    :doc:`../howto/bugzilla`
    and
@@ -4984,7 +4984,7 @@ To skip the preconfigured directory, drop the **:** prefix.
    not **"max_file_uploads": 4**);
    for boolean flags,
    use **"0"** and **"1"** only.
-   For details aof **PHP_INI_*** modes,
+   For details of **PHP_INI_*** modes,
    see the
    `PHP docs
    <https://www.php.net/manual/en/configuration.changes.modes.php>`__.
@@ -5727,7 +5727,7 @@ follow below.
 
           * - **module_init_handler**,
             - String;
-              name of the module initilization function.
+              name of the module initialization function.
               If you use Unit with the official :program:`unit-wasm`
               :ref:`package <installation-precomp-pkgs>`,
               the value is language specific;
