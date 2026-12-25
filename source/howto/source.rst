@@ -1209,6 +1209,22 @@ counterparts, see :ref:`here <source-config-src>`.
    * - **--control-group**
      - Sets the group of the UNIX domain control socket.
 
+   * - **--status socket**
+     - Address of the read-only :ref:`status socket <status-socket>`
+       in IPv4, IPv6, or UNIX domain format.
+       Off by default.
+
+       *(since 1.38.0)*
+
+   * - **--status-mode**
+     - Sets the permission of the UNIX domain status socket. Default: 0600
+
+   * - **--status-user**
+     - Sets the owner of the UNIX domain status socket.
+
+   * - **--status-group**
+     - Sets the group of the UNIX domain status socket.
+
    * - **--group name**, **--user name**
      - Group name and user name used to run Unit's non-privileged
        :ref:`processes <security-apps>`.
