@@ -158,9 +158,20 @@ versions 1.1 or 2.0 using Unit:
                     {
                         "match": {
                             "uri": [
+                                ":nxt_hint:`/protected/* <Application code and settings, never served>`",
+                                "/themes/*.php",
+                                "/themes/*.php/*"
+                            ]
+                        },
+
+                        "action": {
+                            "return": 404
+                        }
+                    },
+                    {
+                        "match": {
+                            "uri": [
                                 "!:nxt_hint:`/assets/* <This path stores application data that shouldn't be run as code>`",
-                                "!/protected/*",
-                                "!/themes/*",
                                 "*.php",
                                 "*.php/*"
                             ]
