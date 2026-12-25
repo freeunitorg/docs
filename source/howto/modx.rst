@@ -39,7 +39,7 @@ To run the `MODX <https://modx.com>`_ content application platform using Unit:
               {
                   "match": {
                       ":nxt_hint:`uri <Denies access to directories best kept private>`": [
-                          "!/.well-known/",
+                          "!/.well-known/*",
                           "/core/*",
                           "*/.*"
                       ]

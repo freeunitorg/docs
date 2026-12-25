@@ -1,5 +1,5 @@
 .. |app| replace:: Django Channels
-.. |mod| replace:: Python 3.6+
+.. |mod| replace:: Python 3
 
 ###############
 Django Channels

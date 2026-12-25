@@ -10,7 +10,7 @@
 Status API
 ****************
 
-Unit collects information about the loaded language models, as well as
+Unit collects information about the loaded language modules, as well as
 instance- and app-wide metrics, and makes them available via the **GET**-only
 **/status** section of the :ref:`control API <configuration-api>`:
 
@@ -34,9 +34,9 @@ instance- and app-wide metrics, and makes them available via the **GET**-only
 
     * - **access_log**
       - Object;
-        reports the access log path and the number of lost log records.
-        Present only if the **/config/access_log**
-        :ref:`option <configuration-access-log>` is set.
+        lists access log statistics.
+        Present only if an
+        :ref:`access log <configuration-access-log>` is configured.
 
         *(since 1.37.1)*
 
@@ -109,7 +109,7 @@ Example:
                    "starting": 0,
                    "unaccounted": 0,
                    "idle": 4,
-                   "detached": 1
+                   "detached": 0
                },
 
                "requests": {
@@ -119,8 +119,8 @@ Example:
        }
    }
 
-The **modules** object has one member for each loaded language module.
-The member name is the module name, such as **python** or **php**.
+The **modules** object has one member for each loaded language.
+The member name is the language name, such as **python** or **php**.
 The member value is an object with the options below.
 If several versions of a module are loaded,
 the value is an array of these objects, one for each version:
@@ -309,8 +309,9 @@ currently listed in the **/config/applications**
 
     * - **requests**
       - Object;
-        similar to **/status/requests**,
-        but includes only the data for a specific app.
+        lists per-app request statistics.
+        Its only option is **active**, an integer:
+        the current active requests of the app.
 
 Example:
 
@@ -323,7 +324,7 @@ Example:
                "starting": 0,
                "unaccounted": 0,
                "idle": 4,
-               "detached": 1
+               "detached": 0
            },
 
            "requests": {
@@ -342,22 +343,22 @@ The **processes** object exposes the following per-app metrics:
 
     * - **running**
       - Integer;
-        current running app processes.
+        current running app processes,
+        including the **idle** and **detached** ones.
 
     * - **starting**
       - Integer;
-        current starting app processes.
+        current starting app processes,
+        not yet counted in **running**.
 
     * - **unaccounted**
       - Integer;
-        app processes that didn't report that they were ready
-        within the **start_timeout** :ref:`limit
-        <configuration-proc-mgmt-lmts>`
-        and may still exist.
-        They aren't included in **running** or **starting**,
-        but count toward the **max** number of :ref:`processes
+        processes of starts that ran into the start timeout.
+        Such a process may still be alive,
+        but it isn't counted in **running** or **starting**.
+        It counts toward the **max** number of :ref:`processes
         <configuration-proc-mgmt-prcs>`
-        until they report or exit.
+        until it reports or exits.
 
         *(since 1.37.0)*
 
@@ -367,13 +368,8 @@ The **processes** object exposes the following per-app metrics:
 
     * - **detached**
       - Integer;
-        app processes that are still busy
-        with a request that is already over for the client,
-        for example, after a PHP script
-        calls **fastcgi_finish_request()**
-        or a request exceeds the **timeout** :ref:`limit
-        <configuration-proc-mgmt-lmts>`.
-        They are included in **running**, but not in **idle**.
+        current running app processes
+        that do detached work or a request that the router gave up on.
 
         *(since 1.37.0)*
 
@@ -386,7 +382,7 @@ Example:
        "starting": 0,
        "unaccounted": 0,
        "idle": 4,
-       "detached": 1
+       "detached": 0
    }
 
 .. note::
