@@ -4176,10 +4176,15 @@ This has the following effects:
    for example, with **RestrictNamespaces=** in the **systemd** unit,
    with the **user.max_mnt_namespaces** sysctl set to **0**,
    or with a custom seccomp or AppArmor profile.
-   There, Unit makes the mounts on the host, as in 1.37.3 and earlier,
+   There, unless **namespaces** sets **mount** to **true**,
+   Unit makes the mounts on the host, as in 1.37.3 and earlier,
    and logs a warning that starts with
    "the host refuses a mount namespace".
    Apps with the same **rootfs** then share **/tmp/**.
+   With **mount** set to **true**,
+   as in the example with **credential** above,
+   the app doesn't start on such a host,
+   as in 1.37.3 and earlier.
 
    This mode is deprecated: Unit 1.38 won't start such an app.
    To leave it, allow **unshare(CLONE_NEWNS)** on the host,
