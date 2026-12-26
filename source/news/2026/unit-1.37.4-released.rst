@@ -349,14 +349,8 @@ Control API
   or a JS module that the stored configuration names, and the next start came
   up with an empty configuration. The controller now refuses to delete what
   the stored configuration names.
-- A stored configuration that an earlier version accepted, with a number out
-  of range in ``uidmap`` or ``gidmap``, or a Python ``module`` or
-  ``callable`` that is empty or holds a null character, is loaded with a
-  warning. The control API refuses such values now, also from
-  ``/docker-entrypoint.d/`` files, and accepts a change to such a stored
-  configuration only if it corrects them too. ``wsgi\0x`` loaded ``wsgi``. A
-  malformed IPv4 address with a prefix in ``source`` or ``destination``, such
-  as ``10.0.0/8``, is still accepted, but it does not match the network that
+- A malformed IPv4 address with a prefix in ``source`` or ``destination``,
+  such as ``10.0.0/8``, is accepted, but it does not match the network that
   it seems to name: ``10.0.0/8`` matches 255.0.0.0/8, as before. The log has
   a warning now; correct such an address.
 - The control API could stop answering configuration changes until a restart
@@ -474,12 +468,11 @@ Language Modules and libunit
 - The Node.js module sent a CR, LF or NUL in a response header name or value
   as is; such a byte is now replaced, with a space in a value and ``_`` in a
   name, and a warning is logged.
-- The ``access`` ``filesystem`` array of a ``wasm`` or
-  ``wasm-wasi-component`` application accepted entries that are not strings
-  or have a NUL. The control API now rejects them. A stored configuration
-  with one still loads, with a warning, and the entry is skipped; this is
-  deprecated, and 1.38 will not load it. The control API accepts a change to
-  such a stored configuration only if it corrects the entry too. Thanks to
+- A ``wasm`` or ``wasm-wasi-component`` application could fail to start if
+  its ``access`` ``filesystem`` array had an entry that is not a string, and
+  a ``wasm-wasi-component`` application answered 500 if a path there had a
+  null character. Both modules now skip an entry that is not a string, and
+  ``wasm-wasi-component`` also skips such a path, with a warning. Thanks to
   theraw.
 
 .. _release-1-37-4-docker:
@@ -521,6 +514,13 @@ warning, so that you can prepare.
   control socket, and will use only the bytes that ``Content-Length`` counts
   as the body of a control request. Both now get a warning in the log.
 
+  1.38 will refuse a configuration, also a stored one, with a Python
+  ``module`` or ``callable`` that is empty or has a null character, a number
+  out of the range 0 to 4294967295 in ``uidmap`` or ``gidmap``, or an entry
+  of the ``access`` ``filesystem`` array of a WebAssembly application that is
+  not a string or has a null character. Such a value is accepted as before
+  and now gets a warning in the log.
+
   1.38 will keep to ``"processes": {"max"}``: a process that has not exited
   after a QUIT counts against it, and gets SIGKILL 60 seconds after the QUIT,
   or after ``"limits": {"timeout"}`` if that is longer. The time can be
@@ -531,29 +531,31 @@ warning, so that you can prepare.
 Upgrade Notes
 =============
 
+See :ref:`installation-docker` for the images.
+
 Some behavior changes are visible to operators and applications:
 
 - unitd exits with status 1 when it cannot create the pid file. Before, the
   main process stayed and no other process started. Make the pid path
   writable, or start unitd with ``--pid none``.
 - The mounts of a ``rootfs`` are made in a mount namespace of the
-  application. They are not visible on the host, and applications with the
-  same ``rootfs`` do not share ``/tmp`` any more. If the host refuses the
-  mount namespace and ``namespaces`` has no ``"mount": true``, the mounts are
-  made on the host as before, with a warning; 1.38 will not start such an
-  application. With ``"mount": true``, a refused namespace fails the start,
-  as before.
+  application. They are not visible on the host, and unless ``tmpfs`` is
+  turned off in ``automount``, applications with the same ``rootfs`` do not
+  share ``/tmp`` any more. If the host refuses the mount namespace and
+  ``namespaces`` has no ``"mount": true``, the mounts are made on the host as
+  before, with a warning; 1.38 will not start such an application. With
+  ``"mount": true``, a refused namespace fails the start, as before.
 - Each language module is loaded in its own process at startup. A module that
   crashes or fails there is skipped with an alert, so look for it in the log
   if an application type is missing.
 - While the idle timer stops a process, an application can have more
   processes than ``max`` until the old process exits.
-- The control API refuses a number out of range in ``uidmap`` or ``gidmap``,
-  and a Python ``module`` or ``callable`` that is empty or holds a null
-  character. A stored configuration with such a value is loaded with a
-  warning, and a change to it is accepted only if it corrects the value too.
-  A malformed IPv4 address with a prefix in ``source`` or ``destination`` is
-  still accepted, with a warning in the log.
+- A Python ``module`` or ``callable`` that is empty or has a null character,
+  and a number out of range in ``uidmap`` or ``gidmap``, are accepted as
+  before, with a warning in the log. Correct them before 1.38, which will
+  refuse them.
+- A malformed IPv4 address with a prefix in ``source`` or ``destination`` is
+  still accepted, with a warning in the log. Correct such an address.
 - The controller refuses to delete a certificate or a JS module that the
   stored configuration names.
 - Python ASGI: ``send()`` on a request that has finished raises an error, and
@@ -566,11 +568,10 @@ Some behavior changes are visible to operators and applications:
   ``ServletException`` in 1.38.
 - unitd exits with status 1 when the discovery process fails before it
   reports the language modules. Before, it stayed running and served nothing.
-- The control API rejects an entry of the ``"access"`` ``"filesystem"`` array
-  of a ``wasm`` or ``wasm-wasi-component`` application that is not a string
-  or has a NUL. A stored configuration with one still loads, with a warning,
-  and the entry is skipped; 1.38 will not load it. A change to such a stored
-  configuration is accepted only if it corrects the entry too.
+- An entry of the ``"access"`` ``"filesystem"`` array of a ``wasm`` or
+  ``wasm-wasi-component`` application that is not a string or has a null
+  character is accepted as before, with a warning in the log. Correct it
+  before 1.38, which will refuse it.
 - The Node.js module replaces a CR, LF or NUL in a response header name or
   value, with a space in a value and ``_`` in a name, and logs a warning.
 - Go: applications must be built again with the new Go package. Two fixes are
