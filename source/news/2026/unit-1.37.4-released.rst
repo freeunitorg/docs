@@ -454,8 +454,7 @@ Language Modules and libunit
   build could crash when a Ruby thread allocated these streams.
 - **WebAssembly.** When the guest ended the response before it had read the
   whole request body, the module went on reading the body from released
-  buffers. The ``wasm-wasi-component`` module answered 400 for a request
-  header value with bytes above 127.
+  buffers.
 - **WebAssembly.** A request whose ``request_init_handler`` ended the
   response was used after that.
 - **libunit.** An application with several threads could unmap or lose a

@@ -413,8 +413,7 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
 
     *) Bugfix: WebAssembly: when the guest ended the response before it had
        read the whole request body, the module went on reading the body from
-       released buffers. The "wasm-wasi-component" module answered 400 for a
-       request header value with bytes above 127.
+       released buffers.
 
     *) Bugfix: WebAssembly: a request whose "request_init_handler" ended the
        response was used after that.
