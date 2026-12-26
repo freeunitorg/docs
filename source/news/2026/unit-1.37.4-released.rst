@@ -508,9 +508,8 @@ warning, so that you can prepare.
   image is ``java-26``.
 
   1.38 will not start when a regular file with data is at the path of the
-  control socket, and will not make the socket of a ``unix:`` listener over
-  such a file. It will use only the bytes that ``Content-Length`` counts as
-  the body of a control request. All of these now get a warning in the log.
+  control socket, and will use only the bytes that ``Content-Length`` counts
+  as the body of a control request. Both now get a warning in the log.
 
   1.38 will keep to ``"processes": {"max"}``: a process that has not exited
   after a QUIT counts against it, and gets SIGKILL 60 seconds after the QUIT,
