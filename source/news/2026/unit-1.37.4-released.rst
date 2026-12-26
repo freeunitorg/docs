@@ -317,7 +317,7 @@ Application Processes
 - The router keeps the memory of the request object for the next request;
   this can save CPU on systems with musl.
 - The router logs a warning when processes that have not exited after a QUIT
-  make an application run more processes than ``processes``: {``max``}.
+  make an application run more processes than ``"processes": {"max"}``.
 
 .. _release-1-37-4-control:
 
@@ -508,8 +508,14 @@ warning, so that you can prepare.
   image is ``java-26``.
 
   1.38 will not start when a regular file with data is at the path of the
-  control socket, and will use only the bytes that ``Content-Length`` counts
-  as the body of a control request. Both now get a warning in the log.
+  control socket, and will not make the socket of a ``unix:`` listener over
+  such a file. It will use only the bytes that ``Content-Length`` counts as
+  the body of a control request. All of these now get a warning in the log.
+
+  1.38 will keep to ``"processes": {"max"}``: a process that has not exited
+  after a QUIT counts against it, and gets SIGKILL 60 seconds after the QUIT,
+  or after ``"limits": {"timeout"}`` if that is longer. The time can be
+  configured. A request that still runs then is cut off.
 
 .. _release-1-37-4-upgrade:
 
