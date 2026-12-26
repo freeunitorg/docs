@@ -1189,7 +1189,8 @@ counterparts, see :ref:`here <source-config-src>`.
 
        **--control none** starts :program:`unitd`
        with no control socket *(since 1.37.4)*.
-       The controller still loads the stored configuration.
+       The controller still loads the stored configuration,
+       or the file of **--config** if you set it.
 
    * - **--config file**
      - Loads the configuration from **file**
