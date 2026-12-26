@@ -111,10 +111,9 @@ Startup, Signals and Logs
   or an application process behind when the signal arrived while an
   application process was starting or exiting. A prototype that got such a
   signal while it was starting could read freed memory.
-- When the parent of unitd ignored SIGCHLD, unitd found no language module
-  and refused the stored configuration, did not exit on SIGTERM, and did not
-  restart a router or a controller that had ended. unitd now sets SIGCHLD to
-  its default action at start.
+- When the parent of unitd ignored SIGCHLD, unitd did not exit on SIGTERM,
+  and did not restart a router or a controller that had ended. unitd now sets
+  SIGCHLD to its default action at start.
 - When fork() failed for a store of the configuration, the main process did
   not answer the controller, so the client and every later change of the
   configuration waited for ever.
@@ -237,7 +236,9 @@ Configuration Updates and Listeners
 - The files of the Unix sockets of listeners and of the control socket get
   their mode when they are created.
 - After an unclean exit, the server did not start with its stored
-  configuration if a listener used a Unix socket file.
+  configuration if a listener used a Unix socket file. On Linux, unitd now
+  removes such a file if it belongs to the same user and nothing listens on
+  it.
 - The router could use freed memory at the end of a configuration update when
   a second update arrived before the first one was applied, for example after
   a restart of the controller.
@@ -277,8 +278,8 @@ Application Processes
   no process started again. A process that the idle timer stops now stays in
   the application until it exits. A request waits for it only while it may
   still take requests, for about 2 seconds at most; then its place is given
-  to a new process, so there can be more processes than ``max`` for a short
-  time.
+  to a new process, so there can be more processes than ``max`` until the old
+  process exits.
 - On Alpine Linux, where the PHP 8.4, 8.5 and 8.6 libraries share one file
   name, the second PHP module failed to load with ``symbol not found``. Each
   language module is now loaded in its own process at startup; a module that
@@ -348,8 +349,9 @@ Control API
   ``callable`` that is empty or holds a null character, is loaded with a
   warning. The control API refuses such values now: ``wsgi\0x`` loaded
   ``wsgi``. A malformed IPv4 address with a prefix in ``source`` or
-  ``destination``, such as ``10.0.0/8``, is still accepted and matches the
-  same addresses as before, but the log has a warning now.
+  ``destination``, such as ``10.0.0/8``, is still accepted, but it does not
+  match the network that it seems to name: ``10.0.0/8`` matches 255.0.0.0/8,
+  as before. The log has a warning now; correct such an address.
 - The control API could stop answering configuration changes until a restart
   if the router or the main process had no free file descriptor for the
   configuration or for a new listener; the bug had appeared in 1.37.0.
@@ -537,7 +539,7 @@ Some behavior changes are visible to operators and applications:
   crashes or fails there is skipped with an alert, so look for it in the log
   if an application type is missing.
 - While the idle timer stops a process, an application can have more
-  processes than ``max`` for a short time.
+  processes than ``max`` until the old process exits.
 - The control API refuses a number out of range in ``uidmap`` or ``gidmap``,
   and a Python ``module`` or ``callable`` that is empty or holds a null
   character. A stored configuration with such a value is loaded with a
