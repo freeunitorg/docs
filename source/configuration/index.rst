@@ -4161,8 +4161,9 @@ This has the following effects:
   To see the files in **/tmp/** of an app,
   open **/proc/<PID>/root/tmp/** of one of its processes on the host.
 
-- Apps with the same **rootfs** don't share **/tmp/**.
-  After a restart, the app gets a new, empty **/tmp/**.
+- Unless you turn off **tmpfs** in **automount**,
+  apps with the same **rootfs** don't share **/tmp/**,
+  and after a restart the app gets a new, empty **/tmp/**.
 
 - If the mounts of the host are private
   (as in most containers and on systems without **systemd**),
