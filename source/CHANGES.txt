@@ -438,6 +438,57 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
        message queue was full when it asked the router for a shared memory
        segment or a port.
 
+    *) Bugfix: the control API could stop answering configuration changes
+       until a restart if the router or the main process had no free file
+       descriptor for the configuration or for a new listener; the bug had
+       appeared in 1.37.0.
+
+    *) Bugfix: the start of an application process could stay unfinished,
+       and requests or the control API could get no answer, if the router
+       had no free file descriptor for the new process.
+
+    *) Bugfix: when a process had no free file descriptor, a port or a
+       shared memory segment sent between the router, the main process and
+       an application process could be lost for good: the start of a process
+       never ended, an application with one process could stop answering,
+       later responses failed or timed out, or the process served with fewer
+       threads. Such a process is now replaced.
+
+    *) Bugfix: the router process could crash on a port message that names a
+       missing shared memory segment.
+
+    *) Bugfix: the proxy now reads a response from the upstream at most
+       about 1 MB ahead of the client.
+
+    *) Bugfix: with "spare" set to 0, an application might not answer
+       requests in the last "idle_timeout" before each 49.7 days of system
+       uptime.
+
+    *) Bugfix: unitd stayed running and served nothing when the discovery
+       process failed before it reported the language modules, for example
+       as root without the SETGID capability. A request to the control API
+       hung. The failure is now logged, and unitd exits with status 1.
+
+    *) Bugfix: an unitd that runs without the capability to switch users
+       refused an application whose "user" or "group" was the one unitd runs
+       as, when that was not the default user. It accepted the default user
+       instead. It now accepts both.
+
+    *) Bugfix: the Node.js module sent a CR, LF or NUL in a response header
+       name or value as is; such a byte is now replaced, with a space in a
+       value and "_" in a name, and a warning is logged.
+
+    *) Bugfix: the control API or a request could get no answer if there was
+       no free memory to queue an answer between the processes of the
+       server.
+
+    *) Bugfix: the "access" "filesystem" array of a "wasm" or
+       "wasm-wasi-component" application accepted entries that are not
+       strings or have a NUL. The control API now rejects them. A stored
+       configuration with one still loads, with a warning, and the entry is
+       skipped; this is deprecated, and 1.38 will not load it. Thanks to
+       theraw.
+
     *) Bugfix: Docker images: with more than one ".json" file in
        "/docker-entrypoint.d/", each file replaced the whole configuration,
        and which one stayed depended on the directory order. A warning now
@@ -450,6 +501,13 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
        or at log rotation, or why it did not use a stored certificate or
        script.
 
+    *) Change: the router keeps the memory of the request object for the
+       next request; this can save CPU on systems with musl.
+
+    *) Change: the router logs a warning when processes that have not exited
+       after a QUIT make an application run more processes than "processes":
+       {"max"}.
+
     *) Change: the mounts of a "rootfs" are made in a mount namespace of the
        application. They are not visible on the host, and applications with
        the same "rootfs" do not share /tmp any more. With private host
@@ -458,8 +516,9 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
        mounts in the rootfs later.
 
     *) Change: if the host refuses unshare(CLONE_NEWNS), the mounts of a
-       "rootfs" are made on the host as before, with a warning. This is
-       deprecated, and 1.38 will not start such an application.
+       "rootfs" of an application without "mount" in "namespaces" are made
+       on the host as before, with a warning. This is deprecated, and 1.38
+       will not start such an application.
 
     *) Change: the "wasm" module builds with libunit-wasm 0.6.0, and the NTS
        PHP 8.6 Docker images are based on PHP 8.6.1.

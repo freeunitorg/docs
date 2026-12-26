@@ -14,8 +14,8 @@ FreeUnit 1.37.4 Released
 ########################
 
 FreeUnit 1.37.4 was released on **29 December 2026**. It is a bug-fix release
-of the 1.37 line. The changelog has 112 entries: 3 security fixes, 3 new start
-options, 100 bug fixes and 6 changes.
+of the 1.37 line. The changelog has 125 entries: 3 security fixes, 3 new start
+options, 111 bug fixes and 8 changes.
 
 The security fixes are the name check of a certificate or script request in
 the main process, the mounts of a ``rootfs``, and the update of Wasmtime to
@@ -85,10 +85,10 @@ way. Read this section before you upgrade if you use ``rootfs``.
   same ``rootfs`` do not share /tmp any more. With private host mounts, a
   volume that the host unmounts stays busy until the application stops, and
   the application does not see what the host mounts in the rootfs later.
-- If the host refuses unshare(CLONE_NEWNS), the mounts of a ``rootfs`` are
-  made on the host as before, with a warning. This is deprecated, and 1.38
-  will not start such an application. With ``"mount": true`` in
-  ``namespaces``, a refused namespace fails the start, as before.
+- If the host refuses unshare(CLONE_NEWNS), the mounts of a ``rootfs`` of an
+  application without ``mount`` in ``namespaces`` are made on the host as
+  before, with a warning. This is deprecated, and 1.38 will not start such an
+  application.
 - After a restart, a new application process with a ``rootfs`` could get or
   lose the /tmp of the old one, and a restart could answer 503.
 - If the host refuses a mount namespace, a restart of an application with a
@@ -126,6 +126,14 @@ Startup, Signals and Logs
   to such a socket too; it looked for a file named ``@name`` and reported
   that the socket was not found. The title of the main process shows the
   address as it was given.
+- unitd stayed running and served nothing when the discovery process failed
+  before it reported the language modules, for example as root without the
+  SETGID capability. A request to the control API hung. The failure is now
+  logged, and unitd exits with status 1.
+- An unitd that runs without the capability to switch users refused an
+  application whose ``user`` or ``group`` was the one unitd runs as, when
+  that was not the default user. It accepted the default user instead. It now
+  accepts both.
 - unitd started with an empty environment leaked a buffer the size of its
   command line in each process.
 - unitd did not log why it could not open its log file at start or at log
@@ -207,6 +215,8 @@ Proxy and Access Log Variables
 - A proxied request whose sending failed did not release its memory.
 - A proxied response with ``Content-Length: 0`` was not completed until the
   upstream server closed the connection.
+- The proxy now reads a response from the upstream at most about 1 MB ahead
+  of the client.
 
 .. _release-1-37-4-config:
 
@@ -291,6 +301,23 @@ Application Processes
   in 1.19.0 and later.
 - An application process might stop answering for good if its message queue
   was full when it asked the router for a shared memory segment or a port.
+- The start of an application process could stay unfinished, and requests or
+  the control API could get no answer, if the router had no free file
+  descriptor for the new process.
+- When a process had no free file descriptor, a port or a shared memory
+  segment sent between the router, the main process and an application
+  process could be lost for good: the start of a process never ended, an
+  application with one process could stop answering, later responses failed
+  or timed out, or the process served with fewer threads. Such a process is
+  now replaced.
+- The router process could crash on a port message that names a missing
+  shared memory segment.
+- With ``spare`` set to 0, an application might not answer requests in the
+  last ``idle_timeout`` before each 49.7 days of system uptime.
+- The router keeps the memory of the request object for the next request;
+  this can save CPU on systems with musl.
+- The router logs a warning when processes that have not exited after a QUIT
+  make an application run more processes than ``processes``: {``max``}.
 
 .. _release-1-37-4-control:
 
@@ -323,6 +350,11 @@ Control API
   ``wsgi``. A malformed IPv4 address with a prefix in ``source`` or
   ``destination``, such as ``10.0.0/8``, is still accepted and matches the
   same addresses as before, but the log has a warning now.
+- The control API could stop answering configuration changes until a restart
+  if the router or the main process had no free file descriptor for the
+  configuration or for a new listener; the bug had appeared in 1.37.0.
+- The control API or a request could get no answer if there was no free
+  memory to queue an answer between the processes of the server.
 
 .. _release-1-37-4-languages:
 
@@ -429,6 +461,14 @@ Language Modules and libunit
   failed.
 - **libunit.** An application with several threads could write to freed
   memory when it was restarted under load.
+- The Node.js module sent a CR, LF or NUL in a response header name or value
+  as is; such a byte is now replaced, with a space in a value and ``_`` in a
+  name, and a warning is logged.
+- The ``access`` ``filesystem`` array of a ``wasm`` or
+  ``wasm-wasi-component`` application accepted entries that are not strings
+  or have a NUL. The control API now rejects them. A stored configuration
+  with one still loads, with a warning, and the entry is skipped; this is
+  deprecated, and 1.38 will not load it. Thanks to theraw.
 
 .. _release-1-37-4-docker:
 
@@ -506,6 +546,14 @@ Some behavior changes are visible to operators and applications:
   returned 80 for an IPv4 listener on any port. Check an application that
   builds links with it. ``request.login()`` logs a warning and will throw
   ``ServletException`` in 1.38.
+- unitd exits with status 1 when the discovery process fails before it
+  reports the language modules. Before, it stayed running and served nothing.
+- The control API rejects an entry of the ``"access"`` ``"filesystem"`` array
+  of a ``wasm`` or ``wasm-wasi-component`` application that is not a string
+  or has a NUL. A stored configuration with one still loads, with a warning,
+  and the entry is skipped; 1.38 will not load it.
+- The Node.js module replaces a CR, LF or NUL in a response header name or
+  value, with a space in a value and ``_`` in a name, and logs a warning.
 - Go: applications must be built again with the new Go package. Two fixes are
   in the package: a request with a body that could stay without an answer,
   and a process that did not exit at the ``requests`` limit.
