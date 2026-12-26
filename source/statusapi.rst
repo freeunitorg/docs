@@ -215,7 +215,10 @@ It is omitted if no access log is configured:
         total access log records
         that Unit couldn't build or write,
         for example, because the disk was full.
-        Changing the log path starts a new count.
+        The count starts again from zero
+        when Unit restarts,
+        when the log path changes,
+        or when the access log is removed and configured again.
 
     * - **path**
       - String;
