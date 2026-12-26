@@ -14,8 +14,8 @@ FreeUnit 1.37.4 Released
 ########################
 
 FreeUnit 1.37.4 was released on **29 December 2026**. It is a bug-fix release
-of the 1.37 line. The changelog has 125 entries: 3 security fixes, 3 new start
-options, 111 bug fixes and 8 changes.
+of the 1.37 line. The changelog has 126 entries: 3 security fixes, 3 new start
+options, 112 bug fixes and 8 changes.
 
 The security fixes are the name check of a certificate or script request in
 the main process, the mounts of a ``rootfs``, and the update of Wasmtime to
@@ -355,6 +355,8 @@ Control API
   configuration or for a new listener; the bug had appeared in 1.37.0.
 - The control API or a request could get no answer if there was no free
   memory to queue an answer between the processes of the server.
+- The control API could read past the version of a module when it checked an
+  application ``type``.
 
 .. _release-1-37-4-languages:
 

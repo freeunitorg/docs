@@ -482,6 +482,9 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
        no free memory to queue an answer between the processes of the
        server.
 
+    *) Bugfix: the control API could read past the version of a module when
+       it checked an application "type".
+
     *) Bugfix: the "access" "filesystem" array of a "wasm" or
        "wasm-wasi-component" application accepted entries that are not
        strings or have a NUL. The control API now rejects them. A stored
