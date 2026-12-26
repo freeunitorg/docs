@@ -566,6 +566,10 @@ Some behavior changes are visible to operators and applications:
   an HTTP ``receive()`` returns ``http.disconnect``. ``send()`` of a
   WebSocket text that is not valid Unicode raises an exception.
 - Python WSGI: a status above 999 in ``start_response()`` is refused.
+- Node.js: ``setHeader()``, ``appendHeader()``, ``removeHeader()`` and
+  ``writeHead()`` called after the response headers were sent do not change
+  the response, and now log a warning. 1.38 will throw
+  ``ERR_HTTP_HEADERS_SENT``, as Node.js does.
 - Java: ``request.getLocalPort()`` returns the port of the listener; it
   returned 80 for an IPv4 listener on any port. Check an application that
   builds links with it. ``request.login()`` logs a warning and will throw
