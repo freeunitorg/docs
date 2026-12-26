@@ -395,7 +395,7 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
 
     *) Change: in the Node.js module, setHeader(), appendHeader(),
        removeHeader() and writeHead() called after the response headers were
-       sent have no effect; this now logs a warning once per process. It is
+       sent do not change the response; this now logs a warning. It is
        deprecated: they will throw ERR_HTTP_HEADERS_SENT in 1.38, as in
        Node.js.
 

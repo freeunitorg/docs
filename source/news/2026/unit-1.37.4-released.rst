@@ -441,8 +441,8 @@ Language Modules and libunit
   response; and a WebSocket close that the server started took 5 seconds and
   emitted no ``close`` event.
 - In the Node.js module, setHeader(), appendHeader(), removeHeader() and
-  writeHead() called after the response headers were sent have no effect;
-  this now logs a warning once per process. It is deprecated: they will throw
+  writeHead() called after the response headers were sent do not change the
+  response; this now logs a warning. It is deprecated: they will throw
   ERR_HTTP_HEADERS_SENT in 1.38, as in Node.js.
 - In the Node.js module, the response object had no appendHeader(); Next.js
   answered requests for prerendered pages with status 500.
