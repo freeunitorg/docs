@@ -1166,7 +1166,7 @@ counterparts, see :ref:`here <source-config-src>`.
 
        .. code-block:: console
 
-          # unitd --control [::1]:8080
+          # unitd --control '[::1]:8080'
 
        .. code-block:: console
 
