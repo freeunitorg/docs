@@ -14,8 +14,8 @@ FreeUnit 1.37.4 Released
 ########################
 
 FreeUnit 1.37.4 was released on **29 December 2026**. It is a bug-fix release
-of the 1.37 line. The changelog has 126 entries: 3 security fixes, 3 new start
-options, 112 bug fixes and 8 changes.
+of the 1.37 line. The changelog has 127 entries: 3 security fixes, 3 new start
+options, 112 bug fixes and 9 changes.
 
 The security fixes are the name check of a certificate or script request in
 the main process, the mounts of a ``rootfs``, and the update of Wasmtime to
@@ -440,6 +440,10 @@ Language Modules and libunit
   response before its queued output; ``drain`` reached only the last waiting
   response; and a WebSocket close that the server started took 5 seconds and
   emitted no ``close`` event.
+- In the Node.js module, setHeader(), appendHeader(), removeHeader() and
+  writeHead() called after the response headers were sent have no effect;
+  this now logs a warning once per process. It is deprecated: they will throw
+  ERR_HTTP_HEADERS_SENT in 1.38, as in Node.js.
 - In the Node.js module, the response object had no appendHeader(); Next.js
   answered requests for prerendered pages with status 500.
 - **Go.** A large response could hang when the answer of the router came
