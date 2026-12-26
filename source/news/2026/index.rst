@@ -7,6 +7,18 @@ News archive for the year 2026.
 
 .. nxt_news_entry::
    :author: FreeUnit Team
+   :description: Bug-fix release with three security fixes; new --pid none,
+                 --control none and --config FILE options; the mounts of a
+                 rootfs are made in a mount namespace; fixes for router
+                 crashes, idle_timeout, the control API and every language
+                 module; what 1.38 will change.
+   :email: team@freeunit.org
+   :title: FreeUnit 1.37.4 Released
+   :url: news/2026/unit-1.37.4-released
+   :date: 2026-12-29
+
+.. nxt_news_entry::
+   :author: FreeUnit Team
    :description: Security fixes for the request path of the Java module,
                  for WebSocket, timer and proxy buffers in the router, and
                  for route rules with rewrite and pass; variable values in
