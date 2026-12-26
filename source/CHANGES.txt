@@ -396,15 +396,18 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
     *) Change: on Linux, unitd now logs a warning when it changes the mode
        or the owner of a Unix socket file and cannot check that the file is
        the socket that it created. This is deprecated: 1.38 will not change
-       the mode or the owner of such a file. The check needs Linux 4.13 and
-       CAP_NET_ADMIN, which, for example, a container that uses
-       --control-user may not have.
+       the mode or the owner of such a file. For the control socket the
+       warning goes to standard error, because the log file is not open yet.
+       The check needs Linux 4.13 and CAP_NET_ADMIN, which, for example, a
+       container that uses --control-user may not have.
 
     *) Change: in the Node.js module, setHeader(), appendHeader(),
        removeHeader() and writeHead() called after the response headers were
        sent do not change the response; this now logs a warning. It is
        deprecated: they will throw ERR_HTTP_HEADERS_SENT in 1.38, as in
-       Node.js.
+       Node.js. Node.js counts writeHead() as sending them: setHeader() and
+       a second writeHead() after writeHead() still change the response
+       here, and now log a warning too.
 
     *) Bugfix: in the Node.js module, the response object had no
        appendHeader(); Next.js answered requests for prerendered pages with
@@ -592,6 +595,19 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
        after a QUIT counts against it, and gets SIGKILL 60 seconds after the
        QUIT, or after "limits": {"timeout"} if that is longer. The time can
        be configured. A request that still runs then is cut off.
+
+       1.38 plans to let a restart of an application wait for the requests
+       that the old processes are running. A response that never ends, such
+       as server-sent events, will then keep an old process, and with
+       "processes": {"max"} reached, new requests will wait.
+
+       1.38 plans to stop the Docker images with SIGQUIT: "docker stop" will
+       then give responses in progress up to 8 seconds, and will wait for
+       application processes to finish their requests, within the stop
+       timeout of the container.
+
+       1.38 also plans that a second stop signal no longer ends the main
+       process while other processes of unitd still run.
 
 
 Changes with FreeUnit 1.37.3                                     27 Nov 2026
