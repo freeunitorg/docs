@@ -253,8 +253,8 @@ Configuration Updates and Listeners
   while it applied the configuration at its start.
 - On Linux, unitd now logs a warning when it changes the mode or the owner of
   a Unix socket file and cannot check that the file is the socket that it
-  created. This is deprecated: 1.38 will not change the mode or the owner of
-  such a file. For the control socket the warning goes to standard error,
+  created. This is deprecated: 1.38 plans not to change the mode or the owner
+  of such a file. For the control socket the warning goes to standard error,
   because the log file is not open yet. The check needs Linux 4.13 and
   CAP_NET_ADMIN, which, for example, a container that uses --control-user may
   not have.
