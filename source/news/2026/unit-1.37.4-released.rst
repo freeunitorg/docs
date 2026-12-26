@@ -170,9 +170,9 @@ Routes, Static Files and HTTP
 - For methods other than GET and HEAD, the ``fallback`` of a ``share`` did
   not use its own ``rewrite`` and ``response_headers``: the ``rewrite`` of
   the ``share`` was applied a second time, and the ``response_headers`` of
-  the ``share`` were added to the response. Headers set on the ``share``,
-  such as security headers, are not added to these responses any more; set
-  them on the ``fallback`` too.
+  the ``share`` were added to the response, unless the ``fallback`` passed to
+  a route. Headers set on the ``share``, such as security headers, are not
+  added to these responses any more; set them on the ``fallback`` too.
 - The index file was not found with a constant ``share`` and ``chroot``.
 - The router process could crash on SIGBUS when it compressed a static file
   that another process truncated, or when the temporary file had no space
@@ -577,9 +577,10 @@ Some behavior changes are visible to operators and applications:
 - Java, Python and Perl on musl, as in the Alpine images: the default stack
   of a worker thread is as large as the soft stack limit, up to 8M, when
   ``thread_stack_size`` is not set.
-- For methods other than GET and HEAD, the headers set on a ``share`` are not
-  added to the responses of its ``fallback`` any more. Set them, such as
-  security headers, on the ``fallback`` too.
+- For methods other than GET and HEAD, the headers set on a ``share`` were
+  added to the responses of its ``fallback``, unless the ``fallback`` passed
+  to a route. They are not added any more. Set them, such as security
+  headers, on the ``fallback`` too.
 - A ``share`` with a chain of more than 127 actions whose fallbacks pass to
   the next route gets status 500 for GET and HEAD requests too.
 - The Docker entrypoint warns when ``/docker-entrypoint.d/`` has more than
