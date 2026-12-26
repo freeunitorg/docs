@@ -38,6 +38,8 @@ instance- and app-wide metrics, and makes them available via the **GET**-only
         Present only if an
         :ref:`access log <configuration-access-log>` is configured.
 
+        *(since 1.37.1)*
+
     * - **telemetry**
       - Object;
         lists span export statistics for the configured
@@ -198,6 +200,45 @@ Example:
        "total": 1307
    }
 
+The **access_log** object *(since 1.37.1)* reports
+the state of the :ref:`access log <configuration-access-log>`.
+It is omitted if no access log is configured:
+
+.. list-table::
+    :header-rows: 1
+
+    * - Option
+      - Description
+
+    * - **lost**
+      - Integer;
+        total access log records
+        that Unit couldn't build or write,
+        for example, because the disk was full.
+        The count starts again from zero
+        when Unit restarts,
+        when the log path changes,
+        or when the access log is removed and configured again.
+
+    * - **path**
+      - String;
+        path to the access log file.
+        Each byte that isn't valid UTF-8
+        is shown as the U+FFFD replacement character.
+
+After a loss,
+Unit writes a **#freeunit: lost N record(s)** line to the access log
+before the next record it can write.
+
+Example:
+
+.. code-block:: json
+
+   "access_log": {
+       "lost": 0,
+       "path": "/var/log/unit/access.log"
+   }
+
 The **telemetry** object reports the health of the OpenTelemetry span
 exporter.
 It is omitted entirely
@@ -318,6 +359,11 @@ The **processes** object exposes the following per-app metrics:
         processes of starts that ran into the start timeout.
         Such a process may still be alive,
         but it isn't counted in **running** or **starting**.
+        It counts toward the **max** number of :ref:`processes
+        <configuration-proc-mgmt-prcs>`
+        until it reports or exits.
+
+        *(since 1.37.0)*
 
     * - **idle**
       - Integer;
@@ -327,6 +373,8 @@ The **processes** object exposes the following per-app metrics:
       - Integer;
         current running app processes
         that do detached work or a request that the router gave up on.
+
+        *(since 1.37.0)*
 
 Example:
 

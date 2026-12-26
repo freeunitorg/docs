@@ -618,7 +618,9 @@ notorious **777**, instead assigning them on a need-to-know basis.
         - Whoever starts the **unitd** executable; by default,
           **root**.
         - Runs as a daemon, spawning Unit's non-privileged and app processes;
-          requires numerous system capabilities and privileges for operation.
+          saves the configuration to the :ref:`state directory
+          <security-socket-state>`; requires numerous system capabilities and
+          privileges for operation.
 
       * - Controller
         - No
@@ -627,7 +629,9 @@ notorious **777**, instead assigning them on a need-to-know basis.
           <source-startup>`; by default, **unit**.
         - Serves the control API, accepting reconfiguration requests,
           sanitizing them, and passing them to other processes for
-          implementation.
+          implementation: the router applies the new configuration, and the
+          main process saves it to disk.  The controller itself doesn't write
+          to the state directory.
 
       * - Discovery
         - No
