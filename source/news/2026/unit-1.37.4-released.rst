@@ -29,8 +29,9 @@ libunit.
 
 Some changes can affect a working setup. Among them: the mounts of a
 ``rootfs`` are now made in a mount namespace of the application, and unitd
-exits when it cannot create the pid file. Go applications must be built
-again with the new Go package. Read all of
+exits when it cannot create the pid file. Applications that use libunit, such
+as Go and Node.js applications, must be built again with libunit 1.37.4, and Go
+applications with the new Go package. Read all of
 :ref:`release-1-37-4-upgrade` before you upgrade.
 
 .. _release-1-37-4-options:
@@ -582,9 +583,12 @@ Some behavior changes are visible to operators and applications:
   before 1.38, which will refuse it.
 - The Node.js module replaces a CR, LF or NUL in a response header name or
   value, with a space in a value and ``_`` in a name, and logs a warning.
-- Go: applications must be built again with the new Go package. Two fixes are
-  in the package: a request with a body that could stay without an answer,
-  and a process that did not exit at the ``requests`` limit.
+- Applications that use libunit, such as Go and Node.js applications, must be
+  built again with libunit 1.37.4. One built with libunit 1.37.3 does not
+  start: the log says ``versions mismatch``.
+- Go: build with the new Go package as well. Two fixes are in the package: a
+  request with a body that could stay without an answer, and a process that
+  did not exit at the ``requests`` limit.
 - Java, Python and Perl on musl, as in the Alpine images: the default stack
   of a worker thread is as large as the soft stack limit, up to 8M, when
   ``thread_stack_size`` is not set.
