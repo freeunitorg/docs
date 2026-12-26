@@ -393,6 +393,13 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
        only the last waiting response; and a WebSocket close that the server
        started took 5 seconds and emitted no "close" event.
 
+    *) Change: on Linux, unitd now logs a warning when it changes the mode
+       or the owner of a Unix socket file and cannot check that the file is
+       the socket that it created. This is deprecated: 1.38 will not change
+       the mode or the owner of such a file. The check needs Linux 4.13 and
+       CAP_NET_ADMIN, which, for example, a container that uses
+       --control-user may not have.
+
     *) Change: in the Node.js module, setHeader(), appendHeader(),
        removeHeader() and writeHead() called after the response headers were
        sent do not change the response; this now logs a warning. It is
@@ -467,7 +474,8 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
        missing shared memory segment.
 
     *) Bugfix: the proxy now reads a response from the upstream at most
-       about 1 MB ahead of the client.
+       about 1 MB ahead of the client. With a slow client, the upstream has
+       to wait too, and its own send timeout can end a large response.
 
     *) Bugfix: with "spare" set to 0, an application might not answer
        requests in the last "idle_timeout" before each 49.7 days of system
@@ -547,6 +555,10 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
        mechanism and does not check the password. A warning is now logged;
        in 1.38 the call will throw ServletException.
 
+    *) Change: as with each release, Go and Node.js applications, and other
+       applications built with libunit, must be built again with version
+       1.37.4. unitd refuses an application with another version of libunit.
+
     *) Change: announced for 1.38. The "java-26" Docker images will no
        longer be built: Java 26 is past its upstream end of life. Use
        "java-27", or "java-25" for a long-term support version. unitctl
@@ -565,8 +577,9 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
 
        1.38 will not start when a regular file with data is at the path of
        the control socket, and will use only the bytes that "Content-Length"
-       counts as the body of a control request. Both now get a warning in
-       the log.
+       counts as the body of a control request. Both now get a warning: the
+       first one on standard error, because the log file is not open yet,
+       the second one in the log.
 
        1.38 will refuse a configuration, also a stored one, with a Python
        "module" or "callable" that is empty or has a null character, a

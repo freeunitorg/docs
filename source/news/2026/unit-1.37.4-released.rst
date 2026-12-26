@@ -14,8 +14,8 @@ FreeUnit 1.37.4 Released
 ########################
 
 FreeUnit 1.37.4 was released on **29 December 2026**. It is a bug-fix release
-of the 1.37 line. The changelog has 127 entries: 3 security fixes, 3 new start
-options, 112 bug fixes and 9 changes.
+of the 1.37 line. The changelog has 129 entries: 3 security fixes, 3 new start
+options, 112 bug fixes and 11 changes.
 
 The security fixes are the name check of a certificate or script request in
 the main process, the mounts of a ``rootfs``, and the update of Wasmtime to
@@ -221,7 +221,8 @@ Proxy and Access Log Variables
 - A proxied response with ``Content-Length: 0`` was not completed until the
   upstream server closed the connection.
 - The proxy now reads a response from the upstream at most about 1 MB ahead
-  of the client.
+  of the client. With a slow client, the upstream has to wait too, and its
+  own send timeout can end a large response.
 
 .. _release-1-37-4-config:
 
@@ -250,6 +251,11 @@ Configuration Updates and Listeners
   a restart of the controller.
 - The configuration was replaced by an empty one if the router process exited
   while it applied the configuration at its start.
+- On Linux, unitd now logs a warning when it changes the mode or the owner of
+  a Unix socket file and cannot check that the file is the socket that it
+  created. This is deprecated: 1.38 will not change the mode or the owner of
+  such a file. The check needs Linux 4.13 and CAP_NET_ADMIN, which, for
+  example, a container that uses --control-user may not have.
 
 .. _release-1-37-4-processes:
 
@@ -479,6 +485,9 @@ Language Modules and libunit
   null character. Both modules now skip an entry that is not a string, and
   ``wasm-wasi-component`` also skips such a path, with a warning. Thanks to
   theraw.
+- As with each release, Go and Node.js applications, and other applications
+  built with libunit, must be built again with version 1.37.4. unitd refuses
+  an application with another version of libunit.
 
 .. _release-1-37-4-docker:
 
@@ -517,7 +526,9 @@ warning, so that you can prepare.
 
   1.38 will not start when a regular file with data is at the path of the
   control socket, and will use only the bytes that ``Content-Length`` counts
-  as the body of a control request. Both now get a warning in the log.
+  as the body of a control request. Both now get a warning: the first one on
+  standard error, because the log file is not open yet, the second one in the
+  log.
 
   1.38 will refuse a configuration, also a stored one, with a Python
   ``module`` or ``callable`` that is empty or has a null character, a number
