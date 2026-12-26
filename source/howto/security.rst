@@ -983,9 +983,11 @@ isolation.
 
    A chroot-only **rootfs** drops the ``"namespaces": {"mount": true}``
    requirement, so **pivot_root** is never called.  With the automounts left
-   at their defaults it still uses **mount**, so it needs the same
-   capability, a seccomp policy allowing **mount**/**openat2**, and, on
-   AppArmor hosts, the AppArmor step above.
+   at their defaults it still uses **mount**, and **unshare(CLONE_NEWNS)**
+   for a :ref:`mount namespace of its own <conf-rootfs-mounts>` *(since
+   1.37.4)*, so it needs the same capability, a seccomp policy allowing
+   **mount**/**unshare**/**openat2**, and, on AppArmor hosts, the AppArmor
+   step above.
 
    Turning *all three* automounts off, however, removes every **mount** —
    and with it every reason to widen the container:
