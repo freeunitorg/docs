@@ -167,9 +167,12 @@ Routes, Static Files and HTTP
   and the fallbacks are now tried in a loop. A chain of more than 127 actions
   whose fallbacks pass to the next route now gets status 500 for GET and HEAD
   requests too.
-- For methods other than GET and HEAD, the ``response_headers`` of a
-  ``share`` were added to the response of its ``fallback``, and those of the
-  ``fallback`` were ignored.
+- For methods other than GET and HEAD, the ``fallback`` of a ``share`` did
+  not use its own ``rewrite`` and ``response_headers``: the ``rewrite`` of
+  the ``share`` was applied a second time, and the ``response_headers`` of
+  the ``share`` were added to the response. Headers set on the ``share``,
+  such as security headers, are not added to these responses any more; set
+  them on the ``fallback`` too.
 - The index file was not found with a constant ``share`` and ``chroot``.
 - The router process could crash on SIGBUS when it compressed a static file
   that another process truncated, or when the temporary file had no space
@@ -347,11 +350,13 @@ Control API
 - A stored configuration that an earlier version accepted, with a number out
   of range in ``uidmap`` or ``gidmap``, or a Python ``module`` or
   ``callable`` that is empty or holds a null character, is loaded with a
-  warning. The control API refuses such values now: ``wsgi\0x`` loaded
-  ``wsgi``. A malformed IPv4 address with a prefix in ``source`` or
-  ``destination``, such as ``10.0.0/8``, is still accepted, but it does not
-  match the network that it seems to name: ``10.0.0/8`` matches 255.0.0.0/8,
-  as before. The log has a warning now; correct such an address.
+  warning. The control API refuses such values now, also from
+  ``/docker-entrypoint.d/`` files, and accepts a change to such a stored
+  configuration only if it corrects them too. ``wsgi\0x`` loaded ``wsgi``. A
+  malformed IPv4 address with a prefix in ``source`` or ``destination``, such
+  as ``10.0.0/8``, is still accepted, but it does not match the network that
+  it seems to name: ``10.0.0/8`` matches 255.0.0.0/8, as before. The log has
+  a warning now; correct such an address.
 - The control API could stop answering configuration changes until a restart
   if the router or the main process had no free file descriptor for the
   configuration or for a new listener; the bug had appeared in 1.37.0.
@@ -471,7 +476,9 @@ Language Modules and libunit
   ``wasm-wasi-component`` application accepted entries that are not strings
   or have a NUL. The control API now rejects them. A stored configuration
   with one still loads, with a warning, and the entry is skipped; this is
-  deprecated, and 1.38 will not load it. Thanks to theraw.
+  deprecated, and 1.38 will not load it. The control API accepts a change to
+  such a stored configuration only if it corrects the entry too. Thanks to
+  theraw.
 
 .. _release-1-37-4-docker:
 
@@ -542,8 +549,9 @@ Some behavior changes are visible to operators and applications:
 - The control API refuses a number out of range in ``uidmap`` or ``gidmap``,
   and a Python ``module`` or ``callable`` that is empty or holds a null
   character. A stored configuration with such a value is loaded with a
-  warning. A malformed IPv4 address with a prefix in ``source`` or
-  ``destination`` is still accepted, with a warning in the log.
+  warning, and a change to it is accepted only if it corrects the value too.
+  A malformed IPv4 address with a prefix in ``source`` or ``destination`` is
+  still accepted, with a warning in the log.
 - The controller refuses to delete a certificate or a JS module that the
   stored configuration names.
 - Python ASGI: ``send()`` on a request that has finished raises an error, and
@@ -559,7 +567,8 @@ Some behavior changes are visible to operators and applications:
 - The control API rejects an entry of the ``"access"`` ``"filesystem"`` array
   of a ``wasm`` or ``wasm-wasi-component`` application that is not a string
   or has a NUL. A stored configuration with one still loads, with a warning,
-  and the entry is skipped; 1.38 will not load it.
+  and the entry is skipped; 1.38 will not load it. A change to such a stored
+  configuration is accepted only if it corrects the entry too.
 - The Node.js module replaces a CR, LF or NUL in a response header name or
   value, with a space in a value and ``_`` in a name, and logs a warning.
 - Go: applications must be built again with the new Go package. Two fixes are
@@ -568,6 +577,9 @@ Some behavior changes are visible to operators and applications:
 - Java, Python and Perl on musl, as in the Alpine images: the default stack
   of a worker thread is as large as the soft stack limit, up to 8M, when
   ``thread_stack_size`` is not set.
+- For methods other than GET and HEAD, the headers set on a ``share`` are not
+  added to the responses of its ``fallback`` any more. Set them, such as
+  security headers, on the ``fallback`` too.
 - A ``share`` with a chain of more than 127 actions whose fallbacks pass to
   the next route gets status 500 for GET and HEAD requests too.
 - The Docker entrypoint warns when ``/docker-entrypoint.d/`` has more than

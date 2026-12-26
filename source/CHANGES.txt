@@ -76,9 +76,12 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
        chain of more than 127 actions whose fallbacks pass to the next route
        now gets status 500 for GET and HEAD requests too.
 
-    *) Bugfix: for methods other than GET and HEAD, the "response_headers"
-       of a "share" were added to the response of its "fallback", and those
-       of the "fallback" were ignored.
+    *) Bugfix: for methods other than GET and HEAD, the "fallback" of a
+       "share" did not use its own "rewrite" and "response_headers": the
+       "rewrite" of the "share" was applied a second time, and the
+       "response_headers" of the "share" were added to the response. Headers
+       set on the "share", such as security headers, are not added to these
+       responses any more; set them on the "fallback" too.
 
     *) Bugfix: the index file was not found with a constant "share" and
        "chroot".
@@ -254,12 +257,13 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
     *) Bugfix: a stored configuration that an earlier version accepted, with
        a number out of range in "uidmap" or "gidmap", or a Python "module"
        or "callable" that is empty or holds a null character, is loaded with
-       a warning. The control API refuses such values now: "wsgi\0x" loaded
-       "wsgi". A malformed IPv4 address with a prefix in "source" or
-       "destination", such as "10.0.0/8", is still accepted, but it does not
-       match the network that it seems to name: "10.0.0/8" matches
-       255.0.0.0/8, as before. The log has a warning now; correct such an
-       address.
+       a warning. The control API refuses such values now, also from
+       "/docker-entrypoint.d/" files, and accepts a change to such a stored
+       configuration only if it corrects them too. "wsgi\0x" loaded "wsgi".
+       A malformed IPv4 address with a prefix in "source" or "destination",
+       such as "10.0.0/8", is still accepted, but it does not match the
+       network that it seems to name: "10.0.0/8" matches 255.0.0.0/8, as
+       before. The log has a warning now; correct such an address.
 
     *) Bugfix: on Alpine Linux, where the PHP 8.4, 8.5 and 8.6 libraries
        share one file name, the second PHP module failed to load with
@@ -491,8 +495,9 @@ Changes with FreeUnit 1.37.4                                     29 Dec 2026
        "wasm-wasi-component" application accepted entries that are not
        strings or have a NUL. The control API now rejects them. A stored
        configuration with one still loads, with a warning, and the entry is
-       skipped; this is deprecated, and 1.38 will not load it. Thanks to
-       theraw.
+       skipped; this is deprecated, and 1.38 will not load it. The control
+       API accepts a change to such a stored configuration only if it
+       corrects the entry too. Thanks to theraw.
 
     *) Bugfix: Docker images: with more than one ".json" file in
        "/docker-entrypoint.d/", each file replaced the whole configuration,
