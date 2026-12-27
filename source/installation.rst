@@ -1164,9 +1164,21 @@ Install it to run Node.js apps on Unit:
 #. Next, build and install :program:`unit-http` globally (this requires
    :program:`npm` and :program:`node-gyp`):
 
+    .. warning::
+
+       The versions of :program:`unit-http` and :program:`Unit` must match, and
+       the npm registry stops at 1.34.2.  For a newer Unit, skip this command;
+       :ref:`configure <howto/source-modules-nodejs>` and
+       :ref:`install <source-bld-src-ext>` the module from sources.
+
     .. code-block:: console
 
-       # npm install -g --unsafe-perm unit-http
+       # npm install -g --allow-scripts=unit-http unit-http
+
+    .. note::
+
+       npm 12 and later build the module only with this option.  npm 6 and
+       older need **--unsafe-perm** instead.
 
     .. warning::
 
@@ -1181,20 +1193,9 @@ Install it to run Node.js apps on Unit:
    built-in **http**, but mind that such frameworks as Express may require extra
    :doc:`changes <howto/express>`.
 
-.. warning::
-
-    The :program:`unit-http` module and :program:`Unit` must have matching version numbers.
-
-If you update Unit later, make sure to update the module as well:
-
-.. code-block:: console
-
-   # npm update -g --unsafe-perm unit-http
-
-.. note::
-
-   You can also :ref:`configure <howto/source-modules-nodejs>` and
-   :ref:`install <source-bld-src-ext>` the :program:`unit-http` module from sources.
+If you update Unit later, build and install the module from sources again.
+Don't run :program:`npm update` for it: npm tries to replace your build with
+version 1.34.2 from the registry.
 
 .. nxt_details:: Working with multiple Node.js versions
    :hash: multiple-nodejs-versions
