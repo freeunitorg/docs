@@ -52,6 +52,23 @@ You can install FreeUnit in four alternative ways:
    with superuser privileges.
 
 
+.. _installation-ai-agent:
+
+************************
+Install with an AI agent
+************************
+
+To let an AI agent install FreeUnit, give it this prompt:
+
+.. code-block:: none
+
+   Install FreeUnit on this machine. Follow https://freeunit.org/install.md
+   and ask me before anything that needs root.
+
+The `instructions <https://freeunit.org/install.md>`__ cover Docker, packages
+and a build from source, and end with a check that the server answers.
+
+
 .. _source-prereqs:
 
 *************
