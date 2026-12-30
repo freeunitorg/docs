@@ -52,6 +52,30 @@ You can install FreeUnit in four alternative ways:
    with superuser privileges.
 
 
+.. _installation-ai-agent:
+
+************************
+Install with an AI agent
+************************
+
+An AI agent that has a shell on the server machine
+can set up a new local installation
+and check it with a PHP demo on port 8300.
+It chooses Docker, packages or a source build,
+tells you which one, and lets you choose another.
+Give it this prompt:
+
+.. code-block:: none
+
+   Install FreeUnit on this machine and check it with a PHP demo.
+   Follow https://freeunit.org/install.md
+   Stop if Unit or FreeUnit is already installed, and ask me before you
+   install packages, use root or open a port.
+
+The `instructions <https://freeunit.org/install.md>`__ cover Docker, packages
+and a build from source, and end with a check that the server answers.
+
+
 .. _source-prereqs:
 
 *************
