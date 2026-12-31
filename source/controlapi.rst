@@ -73,6 +73,38 @@ and Unit closes the connection after it.
 A client that keeps its connection open
 must open a new one for each request.
 
+The control socket answers one request per connection:
+each response has a **Connection: close** header field,
+and Unit closes the connection after it.
+A client must open a new connection for each request.
+With Python's :program:`http.client` and a Unix socket,
+override **connect()**,
+so that the client can reconnect by itself:
+
+.. code-block:: python
+
+   import http.client
+   import socket
+
+   class ControlConnection(http.client.HTTPConnection):
+       def __init__(self, path):
+           super().__init__("localhost")
+           self.path = path
+
+       def connect(self):
+           self.sock = socket.socket(socket.AF_UNIX)
+           self.sock.connect(self.path)
+
+   control = ControlConnection("/path/to/control.unit.sock")
+
+   for uri, body in (("/config/routes", "[]"), ("/config/listeners", "{}")):
+       control.request("PUT", uri, body)
+       print(control.getresponse().read().decode())
+
+Assigning a connected socket to **sock** instead
+works for the first request only:
+the next one goes over TCP to **localhost**.
+
 .. nxt_details:: No configuration files used
    :hash: no-config-files
 
