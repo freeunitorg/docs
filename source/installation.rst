@@ -378,9 +378,11 @@ Debian
 
             # apt-get install -y --no-install-recommends ca-certificates curl
 
-      #. To install a PHP module, enable the deb.sury.org repository.
-         The PHP modules depend on **libphpX.Y-embed** from that repository.
-         Skip this step if you install only the Python module.
+      #. To install the PHP 8.3 or 8.5 module,
+         enable the deb.sury.org repository.
+         These modules depend on **libphpX.Y-embed** from that repository.
+         Skip this step for the PHP 8.4 and Python 3.13 modules:
+         Debian 13 has what they need.
 
          .. code-block:: console
 
