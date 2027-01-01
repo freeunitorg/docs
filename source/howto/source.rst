@@ -1194,11 +1194,41 @@ counterparts, see :ref:`here <source-config-src>`.
 
        .. code-block:: console
 
-          # unitd --control [::1]:8080
+          # unitd --control '[::1]:8080'
 
        .. code-block:: console
 
           # unitd --control :nxt_hint:`unix:/path/to/control.unit.sock <Note the unix: prefix>`
+
+       On Linux, the address can be an abstract UNIX socket
+       *(since 1.37.4)*:
+
+       .. code-block:: console
+
+          # unitd --control unix:@unit-control
+          # curl --abstract-unix-socket unit-control http://localhost/
+
+       An abstract socket has no file and no file permissions.
+       The controller accepts root,
+       the user that :program:`unitd` runs as,
+       and the **--control-user** and **--control-group** peers.
+       Every process in the network namespace can connect to the name,
+       and can bind it while :program:`unitd` does not run.
+
+       **--control none** starts :program:`unitd`
+       with no control socket *(since 1.37.4)*.
+       The controller still loads the stored configuration,
+       or the file of **--config** if you set it.
+
+   * - **--config file**
+     - Loads the configuration from **file**
+       instead of the state directory,
+       which is then neither read nor written *(since 1.37.4)*.
+       :program:`unitd` exits with status 1
+       when the file cannot be read, is not valid, or cannot be applied.
+       The control API then answers only GET requests;
+       a change needs an edited file and a restart.
+       Certificates and JavaScript modules are not loaded in this mode.
 
    * - **--control-mode**
      - Sets the permission of the UNIX domain control socket. Default: 0600
@@ -1223,6 +1253,7 @@ counterparts, see :ref:`here <source-config-src>`.
    * - **--pid pathname**
      - Pathname for the PID file of Unit's :program:`main` :ref:`process
        <security-apps>`.
+       **--pid none** writes no PID file *(since 1.37.4)*.
 
    * - **--statedir directory**
      - Directory path for Unit's state storage.
