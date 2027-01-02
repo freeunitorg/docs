@@ -4167,6 +4167,7 @@ This has the following effects:
 
 - If the mounts of the host are private
   (as in most containers and on systems without **systemd**),
+  or if **namespaces** sets **mount** to **true**,
   the app doesn't see what you mount in its **rootfs** after it has started.
   Also, a volume that you unmount on the host
   stays busy until the app stops.
