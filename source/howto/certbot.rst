@@ -37,7 +37,8 @@ Generating Certificates
    differently.  Perhaps, the easiest approach is to use the `webroot
    <https://eff-certbot.readthedocs.io/en/stable/using.html#webroot>`__ method
    by having Certbot store a certain file locally and then access it by your
-   domain name.  First, configure Unit with a temporary route at port 80:
+   domain name.  First, configure Unit with a route at port 80, and keep it for
+   the renewals:
 
    .. code-block:: json
 
@@ -81,7 +82,8 @@ Generating Certificates
       # certbot certonly --manual --preferred-challenges dns -d :nxt_ph:`www.example.com <Your domain name>`
 
    Certbot will provide instructions on updating the DNS entries to prove
-   domain ownership.
+   domain ownership.  Such a certificate doesn't renew automatically; for
+   automatic renewal over DNS, see :ref:`howto-certbot-wildcard`.
 
    Any such :program:`certbot` command stores the resulting **.pem** files
    as follows:
@@ -92,7 +94,7 @@ Generating Certificates
       └── live/
           └── :nxt_hint:`www.example.com <Your website name>`
               ├── :nxt_hint:`cert.pem <Leaf website certificate>`
-              ├── :nxt_hint:`chain.pem <Root CA certificate chain>`
+              ├── :nxt_hint:`chain.pem <Intermediate CA certificates>`
               ├── :nxt_hint:`fullchain.pem <Concatenation of the two PEMs above>`
               └── :nxt_hint:`privkey.pem <Your private key, must be kept secret>`
 
@@ -178,8 +180,18 @@ listener uses another name, such as **certbot1** in the steps above,
 either upload the bundle and point the listener at the lineage name once,
 or run the hook from a wrapper that sets **UNIT_CERT_NAME=certbot1**.
 Otherwise renewal uploads a bundle that no listener uses, and the old
-certificate expires. For manual renewal and rollover, which works on all
-versions:
+certificate expires.
+
+Certbot runs the hook only once for each new certificate, even if the upload
+fails. To upload the bundle after every run of the timer, add the
+**certbot.service** drop-in file from the same section.
+
+Let's Encrypt certificates are valid for 90 days, from February 10, 2027, for
+`64 days <https://letsencrypt.org/2026/10/07/64-day-certs.html>`__, and from
+February 16, 2028, for 45 days. Don't rely on fixed renewal dates in your
+scripts.
+
+For manual renewal and rollover, which works on all versions:
 
 #. Repeat the preceding steps to renew the certificates and upload the new
    bundle under a different name. Use the **webroot** method with the
@@ -304,6 +316,97 @@ versions:
    <https://eff-certbot.readthedocs.io/en/stable/using.html#renewing-certificates>`_
    using the commands listed here to the same effect. The hook in
    :ref:`configuration-ssl-acme` is the supported way to do this.
+
+.. _howto-certbot-wildcard:
+
+*********************
+Wildcard Certificates
+*********************
+
+A certificate for **\*.example.com** is valid for names one level below
+**example.com**, such as **www.example.com**, but not for
+**a.b.example.com** or **example.com** itself. Request **example.com** as a
+second name in the same certificate.
+
+Let's Encrypt checks a wildcard only over DNS, with a TXT record at
+**_acme-challenge.example.com**. Unit needs no challenge route and no open
+port 80 for this.
+
+Manual mode
+***********
+
+You add the TXT records yourself, so the server stores no DNS credentials:
+
+.. code-block:: console
+
+   # certbot certonly --manual --preferred-challenges dns  \
+         -d :nxt_ph:`example.com <Your domain name>` -d :nxt_ph:`'*.example.com' <The wildcard, in quotes>`
+
+Certbot asks for two TXT records with the same name and different values. Keep
+both, and before you press Enter for the last time, check that the DNS returns
+them:
+
+.. code-block:: console
+
+   $ dig +short TXT _acme-challenge.example.com
+
+When Certbot is done, delete the records and upload the bundle as shown above.
+
+.. warning::
+
+   Such a certificate doesn't renew by itself. Each renewal needs new records
+   and the same command again. For a permanent site, use one of the next two
+   ways.
+
+Automatic renewal
+*****************
+
+A Certbot `DNS plugin
+<https://eff-certbot.readthedocs.io/en/stable/using.html#dns-plugins>`__ makes
+and removes the records through the API of your DNS provider. For example, with
+**certbot-dns-cloudflare**:
+
+.. code-block:: console
+
+   # certbot certonly --dns-cloudflare  \
+         --dns-cloudflare-credentials :nxt_ph:`/root/.secrets/cloudflare.ini <File with the API token>`  \
+         -d :nxt_ph:`example.com <Your domain name>` -d :nxt_ph:`'*.example.com' <The wildcard, in quotes>`
+
+:program:`certbot renew` then needs no manual steps. To upload each renewed
+bundle to Unit, use the :ref:`deploy hook <configuration-ssl-acme>`.
+
+Whoever has the API token can change your DNS. Set the mode of its file to
+``0600``, and give the token as few rights as the provider allows: only the
+**_acme-challenge** record if possible, or else the zone. A Cloudflare token
+needs the **Zone:DNS:Edit** permission for the zone.
+
+Separate zone for the checks
+****************************
+
+Let's Encrypt follows a CNAME record, so you can point the name it checks to a
+separate zone that holds nothing else:
+
+.. code-block:: none
+
+   _acme-challenge.example.com.  CNAME  :nxt_hint:`example-com.acme.example.net. <A name in the separate zone>`
+
+You make this record once. The ACME client gets a token for the separate zone
+only. A leaked token can't change the records of your site, but it still lets
+its owner obtain certificates for your domain. The zone can be at another
+provider, or on your own `acme-dns <https://github.com/joohoi/acme-dns>`__
+server.
+
+The DNS plugins of Certbot don't follow the CNAME record. Use :ref:`lego
+<configuration-ssl-acme>`, which does, a Certbot plugin for acme-dns, or your
+own script with **--manual-auth-hook** and **--manual-cleanup-hook**.
+
+Using the certificate in Unit
+*****************************
+
+Upload a wildcard bundle like any other. Certbot names the lineage after the
+first domain, without the asterisk: **example.com** in the commands above. If a
+listener has several bundles and none matches the requested name, such as
+**a.b.example.com**, Unit uses the first one in the list.
 
 .. _howto-certbot-ip:
 
