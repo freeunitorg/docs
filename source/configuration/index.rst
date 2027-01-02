@@ -315,15 +315,27 @@ configures the session settings of the listener:
 
    * - **timeout**
      - Integer;
-       sets the session timeout for the TLS session cache.
+       sets the session timeout, in seconds,
+       for the TLS session cache and for session tickets.
 
        When a new session is created,
        its lifetime derives from current time and **timeout**.
-       If a cached session is requested past its lifetime,
+       If a session is requested past its lifetime,
        it is not reused.
 
        The default is **300**
        (5 minutes).
+       The largest value is **2147483647**;
+       the TLS 1.3 standard allows seven days at most for a ticket.
+
+       .. note::
+
+          Before version 1.38.0,
+          **timeout** did not apply to session tickets
+          if **cache_size** was **0**:
+          such tickets were valid for two hours.
+          To keep that lifetime,
+          set **timeout** to **7200**.
 
 Example:
 
