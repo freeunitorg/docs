@@ -52,6 +52,30 @@ You can install FreeUnit in four alternative ways:
    with superuser privileges.
 
 
+.. _installation-ai-agent:
+
+************************
+Install with an AI agent
+************************
+
+An AI agent that has a shell on the server machine
+can set up a new local installation
+and check it with a PHP demo on port 8300.
+It chooses Docker, packages or a source build,
+tells you which one, and lets you choose another.
+Give it this prompt:
+
+.. code-block:: none
+
+   Install FreeUnit on this machine and check it with a PHP demo.
+   Follow https://freeunit.org/install.md
+   Stop if Unit or FreeUnit is already installed, and ask me before you
+   install packages, use root or open a port.
+
+The `instructions <https://freeunit.org/install.md>`__ cover Docker, packages
+and a build from source, and end with a check that the server answers.
+
+
 .. _source-prereqs:
 
 *************
@@ -354,9 +378,11 @@ Debian
 
             # apt-get install -y --no-install-recommends ca-certificates curl
 
-      #. To install a PHP module, enable the deb.sury.org repository.
-         The PHP modules depend on **libphpX.Y-embed** from that repository.
-         Skip this step if you install only the Python module.
+      #. To install the PHP 8.3 or 8.5 module,
+         enable the deb.sury.org repository.
+         These modules depend on **libphpX.Y-embed** from that repository.
+         Skip this step for the PHP 8.4 and Python 3.13 modules:
+         Debian 13 has what they need.
 
          .. code-block:: console
 
@@ -1138,9 +1164,21 @@ Install it to run Node.js apps on Unit:
 #. Next, build and install :program:`unit-http` globally (this requires
    :program:`npm` and :program:`node-gyp`):
 
+    .. warning::
+
+       The versions of :program:`unit-http` and :program:`Unit` must match, and
+       the npm registry stops at 1.34.2.  For a newer Unit, skip this command;
+       :ref:`configure <howto/source-modules-nodejs>` and
+       :ref:`install <source-bld-src-ext>` the module from sources.
+
     .. code-block:: console
 
-       # npm install -g --unsafe-perm unit-http
+       # npm install -g --allow-scripts=unit-http unit-http
+
+    .. note::
+
+       npm 12 and later build the module only with this option.  npm 6 and
+       older need **--unsafe-perm** instead.
 
     .. warning::
 
@@ -1155,20 +1193,9 @@ Install it to run Node.js apps on Unit:
    built-in **http**, but mind that such frameworks as Express may require extra
    :doc:`changes <howto/express>`.
 
-.. warning::
-
-    The :program:`unit-http` module and :program:`Unit` must have matching version numbers.
-
-If you update Unit later, make sure to update the module as well:
-
-.. code-block:: console
-
-   # npm update -g --unsafe-perm unit-http
-
-.. note::
-
-   You can also :ref:`configure <howto/source-modules-nodejs>` and
-   :ref:`install <source-bld-src-ext>` the :program:`unit-http` module from sources.
+If you update Unit later, build and install the module from sources again.
+Don't run :program:`npm update` for it: npm tries to replace your build with
+version 1.34.2 from the registry.
 
 .. nxt_details:: Working with multiple Node.js versions
    :hash: multiple-nodejs-versions

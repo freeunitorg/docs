@@ -4096,7 +4096,8 @@ Note the **path** and **home** settings:
           "rootfs": "/var/app/sandbox/",
           "namespaces": {
               "credential": true,
-              "mount": true
+              "mount": true,
+              "pid": true
           }
       }
 
@@ -4104,12 +4105,20 @@ Note the **path** and **home** settings:
    can access the **rootfs** directory.
 
    Also set **mount** to **true**.
-   Without a new mount namespace, the app process cannot mount
-   the **procfs**, **tmpfs** or **language_deps** automounts.
-   Unit refuses such a configuration *(since 1.37.0)*.
+   Without it, Unit changes the root only with **chroot(2)**,
+   and an app that runs as **root** in its user namespace can leave that root.
+   Unit refuses such a configuration *(since 1.37.0)*
+   if the **procfs**, **tmpfs** or **language_deps** automount is on.
    The error message names the automounts and the three ways to fix it:
    set **mount** to **true**, remove **credential**,
    or set those automounts to **false**.
+   If you turn all automounts off,
+   Unit accepts the configuration,
+   but such an app can still leave the root.
+
+   The **procfs** automount also needs **pid** set to **true**.
+   Without it, the kernel refuses to mount **/proc/**
+   in the new user namespace, and the app doesn't start.
 
 Unit mounts language-specific files and directories
 to the new root
@@ -4149,6 +4158,51 @@ so the app stays operational:
 
        - Ruby's entire gem path list
          (**gem env gempath**)
+
+.. _conf-rootfs-mounts:
+
+On Linux, Unit makes these mounts,
+**/proc/** and **/tmp/**
+in a mount namespace of the app *(since 1.37.4)*,
+even if you don't set **mount** in **namespaces**.
+The kernel removes the mounts when the last process of the app exits.
+This has the following effects:
+
+- The mounts aren't visible on the host.
+  To see the files in **/tmp/** of an app,
+  open **/proc/<PID>/root/tmp/** of one of its processes on the host.
+
+- Unless you turn off **tmpfs** in **automount**,
+  apps with the same **rootfs** don't share **/tmp/**,
+  and after a restart the app gets a new, empty **/tmp/**.
+
+- If the mounts of the host are private
+  (as in most containers and on systems without **systemd**),
+  or if **namespaces** sets **mount** to **true**,
+  the app doesn't see what you mount in its **rootfs** after it has started.
+  Also, a volume that you unmount on the host
+  stays busy until the app stops.
+
+.. note::
+
+   Some hosts refuse a new mount namespace but allow mounts,
+   for example, with **RestrictNamespaces=** in the **systemd** unit,
+   with the **user.max_mnt_namespaces** sysctl set to **0**,
+   or with a custom seccomp or AppArmor profile.
+   There, unless **namespaces** sets **mount** to **true**,
+   Unit makes the mounts on the host, as in 1.37.3 and earlier,
+   and logs a warning that starts with
+   "the host refuses a mount namespace".
+   Apps with the same **rootfs** then share **/tmp/**.
+   With **mount** set to **true**,
+   as in the example with **credential** above,
+   the app doesn't start on such a host,
+   as in 1.37.3 and earlier.
+
+   This mode is deprecated: Unit 1.38 won't start such an app.
+   To leave it, allow **unshare(CLONE_NEWNS)** on the host,
+   or set **procfs**, **tmpfs** and **language_deps**
+   in **automount** to **false**.
 
 
 .. nxt_details:: Using "uidmap", "gidmap"
@@ -6415,6 +6469,54 @@ A 406 response always gets it,
 because the 406 depends on **Accept-Encoding**.
 This includes a 406 for a response that **types** excludes
 or for an application's 206.
+
+**Compression and secrets**
+
+If a compressed response holds a secret, such as a CSRF token,
+next to text that the client controls,
+an attacker who can make a user's browser send requests
+and can see the response sizes
+can guess the secret, even over HTTPS (the BREACH attack).
+Responses of unknown length, such as most PHP pages,
+are compressed too *(since 1.37.2)*.
+
+- List in **types** only the types that you need.
+  Static CSS, JavaScript, and SVG files without secrets are a low risk.
+- On pages with both secrets and reflected input,
+  mask the secret in the application with a new value for each response,
+  or turn compression off.
+
+To turn compression off for one route,
+set **Content-Encoding** to **null** in its
+:ref:`response_headers <configuration-response-headers>` *(since 1.37.0)*:
+
+.. code-block:: json
+
+   "routes": [
+       {
+           "match": {
+               "uri": "/account*"
+           },
+
+           "action": {
+               "pass": "applications/app",
+               "response_headers": {
+                   "Content-Encoding": null
+               }
+           }
+       },
+       {
+           "action": {
+               "pass": "applications/app"
+           }
+       }
+   ]
+
+This works only for **2XX** and **3XX** responses:
+an error page from this route can still be compressed.
+Don't use it where the application compresses its own responses,
+because it also removes the **Content-Encoding** that the application sets.
+**Cache-Control: no-transform** in a response does not stop compression.
 
 **Memory**
 

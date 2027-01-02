@@ -206,7 +206,8 @@ Example:
        "total": 1307
    }
 
-The **access_log** object shows whether the access log is complete:
+The **access_log** object reports
+the state of the :ref:`access log <configuration-access-log>`:
 
 .. list-table::
     :header-rows: 1
@@ -216,14 +217,24 @@ The **access_log** object shows whether the access log is complete:
 
     * - **lost**
       - Integer;
-        records that were not written to the log,
-        for example because the disk was full.
-        The number starts from zero again
-        when the **path** of the log changes.
+        total access log records
+        that Unit couldn't build or write,
+        for example, because the disk was full.
+        The count restarts from zero
+        when Unit restarts,
+        the log path changes,
+        or the access log is configured again
+        after it was removed and its last requests ended.
 
     * - **path**
       - String;
-        path to the log file.
+        path to the access log file.
+        Bytes that aren't valid UTF-8
+        are shown as U+FFFD.
+
+After a loss,
+Unit writes a **#freeunit: lost N record(s)** line to the access log
+before the next record it can write.
 
 Example:
 
@@ -351,13 +362,12 @@ The **processes** object exposes the following per-app metrics:
 
     * - **unaccounted**
       - Integer;
-        processes that did not become ready
-        within the **start_timeout** of the app
-        and are still not known to have exited.
-        They aren't included in **running** or **starting**,
-        but they count towards the **max** number of processes.
-        A number above zero for a long time
-        means that the app hangs while it starts.
+        processes of starts that ran into the start timeout.
+        Such a process may still be alive,
+        but it isn't counted in **running** or **starting**.
+        It counts toward the **max** number of :ref:`processes
+        <configuration-proc-mgmt-prcs>`
+        until it reports or exits.
 
         *(since 1.37.0)*
 

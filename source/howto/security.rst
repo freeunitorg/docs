@@ -618,7 +618,9 @@ notorious **777**, instead assigning them on a need-to-know basis.
         - Whoever starts the **unitd** executable; by default,
           **root**.
         - Runs as a daemon, spawning Unit's non-privileged and app processes;
-          requires numerous system capabilities and privileges for operation.
+          saves the configuration to the :ref:`state directory
+          <security-socket-state>`; requires numerous system capabilities and
+          privileges for operation.
 
       * - Controller
         - No
@@ -626,8 +628,8 @@ notorious **777**, instead assigning them on a need-to-know basis.
           :ref:`build <source-config-src>` or :ref:`execution
           <source-startup>`; by default, **unit**.
         - Serves the control API, accepting reconfiguration requests,
-          sanitizing them, and passing them to other processes for
-          implementation.
+          sanitizing them, and passing them to the router, which applies them,
+          and to the main process, which saves them.
 
       * - Discovery
         - No
@@ -983,9 +985,11 @@ isolation.
 
    A chroot-only **rootfs** drops the ``"namespaces": {"mount": true}``
    requirement, so **pivot_root** is never called.  With the automounts left
-   at their defaults it still uses **mount**, so it needs the same
-   capability, a seccomp policy allowing **mount**/**openat2**, and, on
-   AppArmor hosts, the AppArmor step above.
+   at their defaults it still uses **mount**, and **unshare(CLONE_NEWNS)**
+   for a :ref:`mount namespace of its own <conf-rootfs-mounts>` *(since
+   1.37.4)*, so it needs the same capability, a seccomp policy allowing
+   **mount**/**unshare**/**openat2**, and, on AppArmor hosts, the AppArmor
+   step above.
 
    Turning *all three* automounts off, however, removes every **mount** —
    and with it every reason to widen the container:
