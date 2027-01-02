@@ -33,6 +33,12 @@ The control API has the following sections:
      - Queried for
        :ref:`application restart <configuration-proc-mgmt>`.
 
+   * - **/metrics**
+     - Queried for the same statistics
+       :ref:`in the Prometheus format <status-metrics>`.
+
+       *(since 1.38.0)*
+
    * - **/js_modules**
      - Stores
        :doc:`JavaScript modules <scripting>`;
