@@ -14,7 +14,7 @@ CLI (unitctl)
    feedback and suggestions for this early access version. It is provided to test
    its features and should not be used in production environments.
 
-Unit provides a `Rust SDK <https://github.com/nginx/unit/tree/master/tools/unitctl>`_
+Unit provides a `Rust SDK <https://github.com/freeunitorg/freeunit/tree/1.37.4/tools/unitctl>`_
 to interact with its :ref:`control API <source-startup>`, and a command line
 interface (unitctl) that exposes the functionality provided by the SDK.
 
@@ -27,15 +27,18 @@ Download binaries
 
 Unitctl binaries are available for Linux (ARM64 and X64) and macOS systems.
 
-Download the latest binaries from the `Unit GitHub releases page
-<https://github.com/nginx/unit/releases>`_.
+Download the latest binaries from the `FreeUnit GitHub releases page
+<https://github.com/freeunitorg/freeunit/releases>`_.
+The last unitctl release there has the tag **unitctl/1.37.4**.
+Starting with 1.38, unitctl moves to its own repository,
+`freeunitorg/unitctl <https://github.com/freeunitorg/unitctl>`_.
 
 *****************
 Build from source
 *****************
 
 To build unitctl from source, follow the instructions in the `unitctl repository
-<https://github.com/nginx/unit/tree/master/tools/unitctl>`_.
+<https://github.com/freeunitorg/freeunit/tree/1.37.4/tools/unitctl>`_.
 
 *************
 Using unitctl
